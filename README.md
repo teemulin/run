@@ -2,6 +2,25 @@
 
 🚀 **Rún** is an interactive coding education platform with AI-assisted learning paths, real-time code execution, and personalized feedback.
 
+## Current repository status
+
+This checkout contains exercise-engine source files, a backend dependency manifest and partial frontend source. It does not yet include a backend entry point or TypeScript configuration, a backend test script and runner, or a frontend package manifest. The application setup, build and test commands below describe the intended completed application; they are not currently verified end-to-end.
+
+The `Dependency checks` workflow verifies the committed backend lockfile with `npm ci --ignore-scripts --no-audit --fund=false`, audits production dependencies (all severities) and audits the full dependency tree (blocks high and critical advisories). It deliberately does not run application code, build or application tests while the necessary files are missing. Run the same checks locally with:
+
+```bash
+nvm install
+nvm use
+cd backend
+npm ci --ignore-scripts --no-audit --fund=false
+npm audit --omit=dev --audit-level=low
+npm audit --audit-level=high
+```
+
+The initial lockfile was validated with Node.js 26.15.1 and npm 11.21.3. The audit found no production vulnerabilities and two moderate development advisories involving `tsx` 3.x and its `esbuild` dependency (see [GHSA-67mh-4wv8-2f99](https://github.com/advisories/GHSA-67mh-4wv8-2f99)). Review a separate `tsx` major-version upgrade with the restored test/build tooling rather than running `npm audit fix --force`.
+
+Dependabot checks the backend npm dependency tree and GitHub Actions weekly; minor and patch version updates are grouped and major updates kept separate. Frontend dependency scanning should be added when a real frontend manifest and lockfile exist.
+
 ## Table of Contents
 
 - [Features](#features)
@@ -61,12 +80,11 @@ PostgreSQL Database
 ## Prerequisites
 
 ### Required
-- **Node.js** 18 LTS or 20 LTS ([Download](https://nodejs.org/)) 
-  - Recommended: Node 20 LTS (latest stable)
-  - Minimum: Node 18 LTS
+- **Node.js** 26 LTS, exact dependency-check version in `.nvmrc` ([Download](https://nodejs.org/))
+  - Full application runtime compatibility has not yet been verified.
   - Check LTS schedule: [nodejs.org/en/about/releases/](https://nodejs.org/en/about/releases/)
 - **PostgreSQL** 12+ ([Download](https://www.postgresql.org/download/))
-- **npm** 9+ or **yarn** 3+ (comes with Node.js)
+- **npm** (use the version bundled with the pinned Node.js release for dependency checks)
 - **Git** ([Download](https://git-scm.com/))
 
 ### Optional
@@ -78,10 +96,10 @@ PostgreSQL Database
 ### Verify Installation
 
 ```bash
-# Check Node.js version (should be 18+ LTS or higher)
+# Check Node.js version (see .nvmrc)
 node --version
 
-# Check npm version (should be 9+)
+# Check npm version
 npm --version
 
 # Check PostgreSQL version (should be 12+)
@@ -90,16 +108,6 @@ psql --version
 # Optional: Check if NVM is installed
 nvm --version
 ```
-
-### Node.js LTS Information
-
-| Version | Type  | Start      | End        | Status    |
-|---------|-------|-----------|-----------|-----------|
-| 20.x    | LTS   | 2023-10   | 2026-04   | **Current** ✅ |
-| 18.x    | LTS   | 2022-10   | 2025-04   | Supported  |
-| 16.x    | LTS   | 2021-10   | 2024-09   | EOL        |
-
-**Recommendation:** Use Node 20 LTS for new installations.
 
 ## Installation
 
@@ -121,14 +129,12 @@ curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.39.0/install.sh | bash
 # Reload shell
 source ~/.bashrc
 
-# Install Node 20 LTS
-nvm install 20
-
-# Use Node 20
-nvm use 20
+# Install and use the version pinned in .nvmrc
+nvm install
+nvm use
 
 # Verify
-node --version  # Should show v20.x.x
+node --version
 ```
 
 ### 3. Database Setup
@@ -229,8 +235,8 @@ psql -h localhost -U run_user -d run_db -f backend/src/database/seeds.sql
 # Navigate to backend directory
 cd backend
 
-# Install dependencies
-npm install
+# Install locked dependencies
+npm ci
 
 # Create .env file
 cat > .env << EOF
@@ -539,10 +545,9 @@ See [API.md](docs/API.md) for complete API reference.
 # Check current Node version
 node --version
 
-# Update Node.js to LTS version
-# Using NVM:
-nvm install 20
-nvm use 20
+# Use the version pinned in .nvmrc (from the repository root)
+nvm install
+nvm use
 
 # Or download from: https://nodejs.org/
 ```
@@ -581,10 +586,9 @@ PORT=3001 npm run dev
 ### Node Modules Issues
 
 ```bash
-# Clear cache and reinstall
-rm -rf node_modules package-lock.json
-npm cache clean --force
-npm install
+# Reinstall from the committed backend lockfile
+cd backend
+npm ci
 ```
 
 ### CORS Errors
@@ -717,9 +721,9 @@ For issues, questions, or suggestions:
 ## Quick Start Recap
 
 ```bash
-# 1. Clone and setup Node 20 LTS
+# 1. Clone and use the pinned Node.js version
 git clone https://github.com/teemulin/run.git && cd run
-nvm install 20 && nvm use 20
+nvm install && nvm use
 
 # 2. Database (Docker Compose - Recommended)
 docker-compose up -d
@@ -728,7 +732,7 @@ psql -h localhost -U run_user -d run_db -f backend/src/database/schema.sql
 psql -h localhost -U run_user -d run_db -f backend/src/database/seeds.sql
 
 # 3. Backend
-cd backend && npm install
+cd backend && npm ci
 echo "DATABASE_URL=postgresql://run_user:your_secure_password@localhost:5432/run_db" > .env
 echo "JWT_SECRET=dev_secret" >> .env
 npm run dev
@@ -745,4 +749,4 @@ npm run dev
 
 Made with ❤️ by Teemu Lindberg
 
-Last updated: 2026-08-30
+Last updated: 2026-12-24
