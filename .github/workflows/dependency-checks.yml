@@ -37,3 +37,6 @@ jobs:
       - name: Audit all dependencies
         # Moderate development advisories are reported but do not block this baseline.
         run: npm audit --audit-level=high
+
+      - name: Compile tracked backend source
+        run: npm run build
