@@ -4,9 +4,9 @@
 
 ## Current repository status
 
-This checkout contains exercise-engine source files, a backend dependency manifest and partial frontend source. It does not yet include a backend entry point or TypeScript configuration, a backend test script and runner, or a frontend package manifest. The application setup, build and test commands below describe the intended completed application; they are not currently verified end-to-end.
+This checkout contains exercise-engine source files, a backend dependency manifest and partial frontend source. It does not yet include a backend entry point, a backend test script and runner, or a frontend package manifest. The application setup, build and test commands below describe the intended completed application; they are not currently verified end-to-end. Backend source compilation is verified independently.
 
-The `Dependency checks` workflow verifies the committed backend lockfile with `npm ci --ignore-scripts --no-audit --fund=false`, audits production dependencies (all severities) and audits the full dependency tree (blocks high and critical advisories). It deliberately does not run application code, build or application tests while the necessary files are missing. Run the same checks locally with:
+The `Dependency checks` workflow verifies the committed backend lockfile with `npm ci --ignore-scripts --no-audit --fund=false`, audits production dependencies (all severities) and audits the full dependency tree (blocks high and critical advisories). It also runs the existing `npm run build` script with a strict TypeScript configuration to compile the tracked backend implementation files into `dist/`. The incomplete test fixtures are excluded from compilation until their dependencies and test environment exist. This is a source compilation check, not an application startup or test check; the workflow deliberately does not start the service or run submitted code. Run the same checks locally with:
 
 ```bash
 nvm install
@@ -15,6 +15,7 @@ cd backend
 npm ci --ignore-scripts --no-audit --fund=false
 npm audit --omit=dev --audit-level=low
 npm audit --audit-level=high
+npm run build
 ```
 
 The initial lockfile was validated with Node.js 26.15.1 and npm 11.21.3. The audit found no production vulnerabilities and two moderate development advisories involving `tsx` 3.x and its `esbuild` dependency (see [GHSA-67mh-4wv8-2f99](https://github.com/advisories/GHSA-67mh-4wv8-2f99)). Review a separate `tsx` major-version upgrade with the restored test/build tooling rather than running `npm audit fix --force`.
