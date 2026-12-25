@@ -7,8 +7,8 @@ const first = lessons[0]!;
 const practice = first.practice;
 
 describe('curated curriculum', () => {
-  it('validates three distinct lessons with two checkpoints each', () => {
-    expect(lessons).toHaveLength(3);
+  it('validates ten distinct lessons with two checkpoints each', () => {
+    expect(lessons).toHaveLength(10);
     expect(() => validateLessons(lessons)).not.toThrow();
     for (const lesson of lessons) {
       expect(lesson.checkpoints).toHaveLength(2);
@@ -29,7 +29,7 @@ describe('curated curriculum', () => {
             explanation: choice.explanation,
           });
         }
-        expect(evaluateChoice(exercise, 'unknown')).toBeNull();
+        expect(evaluateChoice(exercise, 'not a choice')).toBeNull();
         expect(evaluateChoice(exercise, '')).toBeNull();
       }
     }
@@ -47,6 +47,27 @@ describe('curated curriculum', () => {
       'fourteen',
       'right',
       'right',
+      'mapped',
+      'total',
+      'strict',
+      'valid',
+      'false',
+      'correct-shape',
+      'number',
+      'literal',
+      'convert',
+      'uppercase',
+      'guard',
+      'correct-guard',
+      'zero',
+      'guest',
+      'fallback',
+      'number',
+      'optional-string',
+      'correct',
+      'inclusive',
+      'valid',
+      'both-branches',
     ];
     expect(
       lessons

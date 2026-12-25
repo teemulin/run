@@ -24,7 +24,7 @@ test('practice and independent mastery differ, with retry, reload and reset', as
   page,
 }) => {
   await page.goto('/');
-  await expect(page.getByText('0 of 3 mastered')).toBeVisible();
+  await expect(page.getByText('0 of 10 mastered')).toBeVisible();
   await expect(lessonButton(page, second)).toBeDisabled();
   await lessonButton(page, first).click();
   await expect(page.getByRole('heading', { name: first })).toBeVisible();
@@ -51,7 +51,7 @@ test('practice and independent mastery differ, with retry, reload and reset', as
   // Refresh persists practice but it cannot count as mastery.
   await page.reload();
   await expect(lessonButton(page, first)).toContainText('Practiced');
-  await expect(page.getByText('0 of 3 mastered')).toBeVisible();
+  await expect(page.getByText('0 of 10 mastered')).toBeVisible();
   await lessonButton(page, first).click();
   await answer(page, '36');
   await page.getByRole('button', { name: 'Start independent check' }).click();
@@ -78,23 +78,23 @@ test('practice and independent mastery differ, with retry, reload and reset', as
     page.getByRole('heading', { name: 'TypeScript foundations' }),
   ).toBeFocused();
   await page.reload();
-  await expect(page.getByText('1 of 3 mastered')).toBeVisible();
+  await expect(page.getByText('1 of 10 mastered')).toBeVisible();
   await expect(lessonButton(page, first)).toContainText('Mastered');
   await expect(lessonButton(page, second)).toBeEnabled();
   await expect(lessonButton(page, third)).toBeDisabled();
 
   page.once('dialog', (dialog) => dialog.dismiss());
   await page.getByRole('button', { name: 'Reset progress' }).click();
-  await expect(page.getByText('1 of 3 mastered')).toBeVisible();
+  await expect(page.getByText('1 of 10 mastered')).toBeVisible();
   page.once('dialog', (dialog) => dialog.accept());
   await page.getByRole('button', { name: 'Reset progress' }).click();
   await page.reload();
-  await expect(page.getByText('0 of 3 mastered')).toBeVisible();
+  await expect(page.getByText('0 of 10 mastered')).toBeVisible();
   await expect(lessonButton(page, second)).toBeDisabled();
   await noOverflow(page);
 });
 
-test('completes all three lessons locally and can revisit mastered lessons', async ({
+test('completes all ten lessons locally and can revisit mastered lessons', async ({
   page,
   baseURL,
 }) => {
@@ -131,6 +131,43 @@ test('completes all three lessons locally and can revisit mastered lessons', asy
     [first, '36', '27', 'Replace + with *; the total should be 30.'],
     [second, 'Pass', 'false', 'Keep it; test ages 17, 18 and 19.'],
     [third, '14', '8', 'return price * count;'],
+    ['Arrays and iteration', '[3, 5, 7]', '10', 'Use i < names.length.'],
+    [
+      'Object shapes and interfaces',
+      "{ title: 'Runes', pages: 120 }",
+      'false',
+      'Keep it; test different item prices.',
+    ],
+    [
+      'Type annotations and inference',
+      'number',
+      'const count: number = 12;',
+      'Return String(count).',
+    ],
+    [
+      'Unions and narrowing',
+      "'RUN'",
+      "return result.kind === 'ok' ? result.value : 0;",
+      'Keep it; test a number and a string.',
+    ],
+    [
+      'Optional values and errors',
+      '0',
+      "'Guest'",
+      "Return 'Unavailable' in catch.",
+    ],
+    [
+      'Generic functions',
+      'number',
+      'string | undefined',
+      'Keep it; result is a boolean array.',
+    ],
+    [
+      'Review and test an AI-style proposal',
+      'Use >=; test 49, 50 and 51.',
+      'Keep it; test 0, 1, 5, 6 and 2.5.',
+      'payable(100, true) → 90; payable(100, false) → 100',
+    ],
   ] as const) {
     await lessonButton(page, title).click();
     await answer(page, practice);
@@ -142,19 +179,52 @@ test('completes all three lessons locally and can revisit mastered lessons', asy
     await noOverflow(page);
     await page.getByRole('button', { name: 'Return to path' }).click();
   }
-  await expect(page.getByText('3 of 3 mastered')).toBeVisible();
+  await expect(page.getByText('10 of 10 mastered')).toBeVisible();
   await page.reload();
   await expect(
-    page.getByText('All three introductory lessons mastered.', {
+    page.getByText('All 10 introductory lessons mastered.', {
       exact: false,
     }),
   ).toBeVisible();
   await lessonButton(page, first).click();
   await answer(page, '15');
   await expect(lessonButton(page, first)).toContainText('Mastered');
-  await expect(page.getByText('3 of 3 mastered')).toBeVisible();
+  await expect(page.getByText('10 of 10 mastered')).toBeVisible();
   expect(staticRequests).toBeGreaterThan(0);
   expect(unexpected).toEqual([]);
+});
+
+test('restores legacy three-lesson progress and unlocks the expanded path', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await page.evaluate(() => {
+    const ids = [
+      'values-and-expressions',
+      'conditions-and-boolean-logic',
+      'functions-and-parameters',
+    ];
+    localStorage.setItem(
+      'run:progress',
+      JSON.stringify({ version: 1, practiced: ids, mastered: ids }),
+    );
+  });
+  await page.reload();
+  await expect(page.getByText('3 of 10 mastered')).toBeVisible();
+  await expect(lessonButton(page, first)).toContainText('Mastered');
+  await expect(lessonButton(page, 'Arrays and iteration')).toBeEnabled();
+  await expect(
+    lessonButton(page, 'Object shapes and interfaces'),
+  ).toBeDisabled();
+  await lessonButton(page, 'Arrays and iteration').click();
+  await answer(page, '[3, 5, 7]');
+  await page.getByRole('button', { name: 'Start independent check' }).click();
+  await answer(page, '10');
+  await page.getByRole('button', { name: 'Next question' }).click();
+  await answer(page, 'Use i < names.length.');
+  await expect(page.getByText('4 of 10 mastered')).toBeVisible();
+  await page.reload();
+  await expect(page.getByText('4 of 10 mastered')).toBeVisible();
 });
 
 test('preserves unreadable saved data until explicit reset', async ({
@@ -181,7 +251,7 @@ test('preserves unreadable saved data until explicit reset', async ({
   expect(await page.evaluate(() => localStorage.getItem('other-app'))).toBe(
     'untouched',
   );
-  await expect(page.getByText('0 of 3 mastered')).toBeVisible();
+  await expect(page.getByText('0 of 10 mastered')).toBeVisible();
 });
 
 test('continues in memory and warns if storage writes fail', async ({
