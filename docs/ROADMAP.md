@@ -1,6 +1,6 @@
 # Rún — roadmap
 
-**Status:** milestone 0 is merged and verified; milestone 1 implements the first structured learning loop. Later milestones remain planned. See [VISION.md](VISION.md), [repository status](../README.md) and [validation](VALIDATION.md).
+**Status:** milestones 0 and 1 are merged and verified. Milestone 2 proposes [structured/manual practice first](EXECUTION_DECISION.md); later milestones remain planned. See [VISION.md](VISION.md), [repository status](../README.md) and [validation](VALIDATION.md).
 
 The priority is a small, reliable learning experience for one individual. The product should be easy to start, enjoyable to return to, and useful for learning to understand, write, debug and verify TypeScript in AI-assisted development.
 
@@ -91,4 +91,4 @@ Each milestone starts on a focused branch, has explicit acceptance criteria, and
 - **Maintainability:** keep source, curriculum data, evaluation, and progress separate; favor a small modular app over unnecessary infrastructure. Record project-specific decisions and learning.
 - **Verification:** branch and scoped commits, current-head CI and actual runtime evidence, reviewed PR, then main CI. Distinguish source checks, local pilot and production readiness. Do not add a dependency or service merely because it is fashionable.
 
-**Next action after milestone 1 is merged and main CI is verified:** milestone 2, the free-form coding safety decision. Keep submitted-code execution disabled unless the separate safety gate passes.
+**Next action after milestone 2 is accepted and main CI is verified:** milestone 3, complete the initial TypeScript path without submitted-code execution. The separate safety gate remains mandatory for any later runner.
