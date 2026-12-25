@@ -33,6 +33,16 @@ The scope is a minimal local frontend, an actual curated lesson preview and repr
 
 See [execution decision](EXECUTION_DECISION.md). The existing full-path browser test is extended to allow only local preview assets, record and block unintended HTTP and WebSocket requests, and verify completion and reloaded progress. This checks only the exercised path in Chromium, not an isolation mechanism. Neither historical backend execution nor submitted learner code is enabled.
 
+## Milestone 2 outcome
+
+[Main CI 51761390053](https://github.com/teemulin/run/actions/runs/51761390053) on merge `9a202d77215796b863695ce6daf1c3b0eaa04d10` passed both jobs: 10 unit and 18 real Chromium tests, including the local-only full path, audits zero known vulnerabilities at test time. The reviewed structured/manual decision is accepted; submitted-code execution stays disabled.
+
+## Milestone 3A — ten lessons
+
+The first three lesson IDs, questions and answer IDs are unchanged. Seven authored lessons extend the path in roadmap order. Each has one practice example and two distinct independent checkpoint examples. Choice explanations are specific to the misconception, and AI-style review includes both faulty and correct proposals and test selection. Source remains static data, never executed.
+
+Version 1 local practice/mastery remains a sequential prefix; a former completed three-lesson path now unlocks lesson four. Unit and browser regressions use the actual previous IDs and verify reload after advancing. The full-path browser regression covers all ten lessons and blocks unexpected HTTP/WebSocket requests. Local Node 26.15.1 QA passed (lint, formatting, strict typecheck, 11 unit tests, production build); 21 browser tests discovered. Hosted current-head CI and actual browser checks, then review, must pass before merge.
+
 ## Remaining gates
 
-Milestone 2 exact-head CI, review, user merge and main CI must pass before milestone 3. Real Mac/iPhone testing, retention validation, the full course and any future separately verified free-form runner remain distinct.
+Milestone 3B adds a review queue and optional diagnostic, then a real learner pilot is needed to evaluate usability, comprehension and retention. Automated success demonstrates the exercise flow, not actual mastery or retention. Real Mac/iPhone testing and any future separately verified free-form runner remain distinct.

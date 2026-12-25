@@ -90,6 +90,25 @@ describe('single-learner progress', () => {
     ).toEqual({ progress: emptyProgress(), status: 'invalid' });
   });
 
+  it('preserves the previously saved three-lesson prefix and unlocks lesson four', () => {
+    const oldIds = [
+      'values-and-expressions',
+      'conditions-and-boolean-logic',
+      'functions-and-parameters',
+    ];
+    const saved = { version: 1, practiced: oldIds, mastered: oldIds };
+    const restored = parseProgress(JSON.stringify(saved));
+    expect(restored).toEqual(saved);
+    expect(isUnlocked(restored!, 'arrays-and-iteration')).toBe(true);
+    expect(isUnlocked(restored!, 'object-shapes-and-interfaces')).toBe(false);
+    const continued = markMastered(
+      markPracticed(restored!, 'arrays-and-iteration'),
+      'arrays-and-iteration',
+    );
+    expect(continued.mastered).toEqual([...oldIds, 'arrays-and-iteration']);
+    expect(parseProgress(JSON.stringify(continued))).toEqual(continued);
+  });
+
   it('handles unavailable storage', () => {
     const unavailable = () => {
       throw new Error('denied');

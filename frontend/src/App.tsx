@@ -316,8 +316,8 @@ export function App() {
           </ol>
           {allMastered && (
             <p className="path-complete">
-              All three introductory lessons mastered. Revisit any lesson to
-              practice.
+              All {lessons.length} introductory lessons mastered. Revisit any
+              lesson to practice.
             </p>
           )}
           <div className="path-settings">

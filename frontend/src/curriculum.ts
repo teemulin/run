@@ -1,3 +1,4 @@
+import { additionalLessons } from './curriculum-advanced';
 import { validateLessons } from './lesson';
 import type { Lesson } from './lesson';
 
@@ -271,6 +272,7 @@ export const lessons: readonly Lesson[] = [
       },
     ],
   },
+  ...additionalLessons,
 ];
 
 validateLessons(lessons);

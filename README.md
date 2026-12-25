@@ -14,11 +14,11 @@ The initial MVP is one local, responsive learning path with short lessons, deter
 
 ## Current repository status (2026-12-25)
 
-Rún has a **local learning preview** with the first three curated TypeScript lessons. This is not the completed learning path or a production release.
+Rún has a **local learning preview** with the ten curated TypeScript lessons. The initial lesson content is complete; review/diagnostic and real learner validation remain separate. This is not a production release.
 
 | Area | Current status |
 | --- | --- |
-| Frontend | React, TypeScript, Vite and Tailwind CSS. Three structured lessons, practice feedback, two independent checkpoint questions per lesson, a sequential path and single-learner local progress. No learner-code execution, authentication or external AI service. |
+| Frontend | React, TypeScript, Vite and Tailwind CSS. Ten structured lessons, practice feedback, two independent checkpoint questions per lesson, a sequential path and single-learner local progress. No learner-code execution, authentication or external AI service. |
 | Historical source | Earlier partial frontend files are preserved under `frontend/prototype/`; the existing backend remains a partial prototype and is not started or contacted by the active app. |
 | CI | [Dependency checks](https://github.com/teemulin/run/actions/workflows/dependency-checks.yml) retains the backend dependency/compile job and adds a frontend locked-install/audit, lint, formatting, typecheck, unit-test, build and browser-preview job. |
 | Safety | Do not expose the historical execution endpoint or run untrusted submissions. Structured and manual practice first; a separately reviewed and verified isolation gate is mandatory for any future free-form execution. |
