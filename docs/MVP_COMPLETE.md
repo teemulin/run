@@ -1,8 +1,10 @@
-# Exercise Engine MVP - Implementation Complete ✅
+# Historical exercise-engine MVP notes
+
+> **Historical prototype documentation (superseded).** This document describes the earlier intended design and implementation snapshot. The current repository is incomplete; the app, tests and safe execution are not verified end to end. Do not expose or run untrusted submissions based on this document. Current direction and acceptance gates: [Vision](VISION.md), [Roadmap](ROADMAP.md), [repository status](../README.md).
 
 ## Summary
 
-Successfully implemented a complete Exercise Engine MVP for the Rún learning platform with:
+The earlier implementation notes described an exercise-engine prototype with these intended or partial components:
 
 ### ✅ Backend (4 commits)
 1. **Database Schema** - Added test_results table and test_cases column to exercises
@@ -55,7 +57,7 @@ Successfully implemented a complete Exercise Engine MVP for the Rún learning pl
 
 ## Key Features
 
-### 1. Code Safety 🔒
+### 1. Code safety goals (historical, unverified)
 - Prevents eval(), Function constructor, require(), import
 - Blocks window/document access
 - Sandboxed execution environment

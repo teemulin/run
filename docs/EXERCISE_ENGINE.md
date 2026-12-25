@@ -1,8 +1,10 @@
-# Exercise Engine MVP Implementation
+# Historical exercise-engine prototype
+
+> **Historical prototype documentation (superseded).** This document describes the earlier intended design and implementation snapshot. The current repository is incomplete; the app, tests and safe execution are not verified end to end. Do not expose or run untrusted submissions based on this document. Current direction and acceptance gates: [Vision](VISION.md), [Roadmap](ROADMAP.md), [repository status](../README.md).
 
 ## Overview
 
-Rún application now includes a fully functional Exercise Engine with test case execution, real-time feedback, and persistent result tracking.
+The earlier prototype was intended to provide test-case execution, feedback, and persistent result tracking; this checkout does not establish a complete runnable or safe implementation.
 
 ## Features Implemented
 
@@ -164,7 +166,7 @@ User clicks "Submit" → Frontend sends code to `/submit` endpoint → Service:
 }
 ```
 
-## Security Features
+## Historical security goals (not verified controls)
 
 ✅ **Code Validation**
 - Blocks eval(), Function(), require(), import

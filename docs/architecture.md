@@ -1,8 +1,10 @@
-# Architecture Overview
+# Historical architecture overview
+
+> **Historical prototype documentation (superseded).** This document describes the earlier intended design and implementation snapshot. The current repository is incomplete; the app, tests and safe execution are not verified end to end. Do not expose or run untrusted submissions based on this document. Current direction and acceptance gates: [Vision](VISION.md), [Roadmap](ROADMAP.md), [repository status](../README.md).
 
 ## System Architecture
 
-Rún is built with a modern client-server architecture:
+The earlier design proposed this client-server architecture:
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
@@ -158,7 +160,7 @@ Frontend displays feedback
 User progress updated
 ```
 
-## Security Considerations
+## Historical security considerations (not verified controls)
 
 ### Frontend
 - JWT tokens stored in localStorage
