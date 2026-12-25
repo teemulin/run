@@ -1,4 +1,6 @@
-# Rún validation — milestone 0
+# Rún validation
+
+## Milestone 0 — application foundation
 
 The scope is a minimal local frontend, an actual curated lesson preview and reproducible quality checks. No account, persisted progress, AI integration, unsafe exercise execution or external service is enabled. Existing historical source is preserved as reference.
 
@@ -10,6 +12,19 @@ The scope is a minimal local frontend, an actual curated lesson preview and repr
 - Playwright coverage exercises the real lesson on desktop, 390px mobile and 320px narrow Chromium viewports, incorrect feedback, retry, correct feedback, reset, initial live-region presence and attributes, horizontal overflow, and actual normal-text contrast calculation. Review follow-up keeps the feedback region mounted, makes the single-column grid shrinkable and darkens footer text; computed footer contrast is approximately 5.71:1 against the page background. Browser tests still do not establish actual assistive-technology announcement or complete WCAG conformance. These are browser-size checks, not real iPhone/Safari tests.
 - The first lesson uses static, curated data and pure choice-ID evaluation; no learner input is passed to the historical backend or evaluated as code. No network service, paid AI integration, credentials or application deployment included.
 
+## Milestone 0 outcome
+
+[Main CI 51749970440](https://github.com/teemulin/run/actions/runs/51749970440) on merge `dbf6b747f0451a3a2280c5ed5c79ca79f1ba9a0f` completed both jobs successfully, including real desktop/mobile Chromium checks.
+
+## Milestone 1 — first learning loop
+
+- A small typed curriculum separates lesson content, evaluation and progress. Three lessons cover expressions, conditions and functions; each has one guided practice exercise and two distinct checkpoint examples. Choice IDs are compared deterministically: no submitted code is evaluated or sent to a service.
+- A lesson unlocks only after the previous checkpoint is passed. Correct practice is persisted separately, and both checkpoint questions must be answered correctly in one attempt. A wrong checkpoint answer returns to practice and restarts the check without revealing the correct answer. Repeated attempts are supported; completion is evidence of answering these curated questions, not a certification of independent skill or long-term retention.
+- Versioned local storage validates known lesson IDs and sequential state. Unknown or invalid saved data is preserved until explicit reset; unavailable reads/writes fall back to in-memory progress with a warning. Only Rún's progress key is written, and reset requires confirmation. One active tab is the supported usage; no cross-tab synchronization, account, backup or cloud sync exists.
+- Local QA: exact main base, all 48 source blobs and file modes verified; Node 26.15.1/npm 11.21.3; locked install with peer-dependency checks and lifecycle scripts disabled; formatting, lint, strict typecheck, 10 unit tests and production build passed.
+- Hosted browser suite covers incorrect and correct practice, checkpoint failure and restart, a complete three-lesson path, reload, reset confirmation, unreadable saved data, failed storage writes, focus and narrow-width overflow. Browser tests are required on the exact proposed head. They do not prove screen-reader announcements or actual iPhone/Safari accessibility.
+- Historical code and backend remain inactive; no new dependencies, paid integration, external learner data flow, deployment or submitted-code execution.
+
 ## Remaining gates
 
-Exact-head hosted backend and frontend CI, current-head review, and post-merge main CI must pass. Real Mac/iPhone compatibility, full course content, progress persistence, independent mastery and free-form execution are separate subsequent milestones.
+Milestone 1 exact-head hosted CI, current-head review, and post-merge main CI must pass. Real Mac/iPhone testing, retention validation, full course content and the free-form execution decision remain separate milestones.
