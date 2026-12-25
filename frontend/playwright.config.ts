@@ -8,8 +8,22 @@ export default defineConfig({
   },
   projects: [
     { name: 'desktop', use: { viewport: { width: 1280, height: 900 } } },
-    { name: 'mobile-viewport', use: { viewport: { width: 390, height: 844 } } },
-    { name: 'narrow-mobile', use: { viewport: { width: 320, height: 720 } } },
+    {
+      name: 'mobile-viewport',
+      use: {
+        viewport: { width: 390, height: 844 },
+        isMobile: true,
+        hasTouch: true,
+      },
+    },
+    {
+      name: 'narrow-mobile',
+      use: {
+        viewport: { width: 320, height: 720 },
+        isMobile: true,
+        hasTouch: true,
+      },
+    },
   ],
   webServer: {
     command: 'npm run preview',

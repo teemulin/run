@@ -164,6 +164,13 @@ export function StudyPanel({
   return (
     <>
       <section className="intro" aria-labelledby="study-question-title">
+        <button
+          type="button"
+          className="secondary-button lesson-back"
+          onClick={onReturn}
+        >
+          Back to learning path
+        </button>
         <p className="eyebrow">
           {mode.kind === 'review'
             ? 'Review a mastered skill'
