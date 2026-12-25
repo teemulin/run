@@ -82,16 +82,25 @@ export function App() {
                 </label>
               ))}
             </fieldset>
-            {result ? (
-              <div
-                className={`feedback ${result.correct ? 'feedback-correct' : 'feedback-retry'}`}
-                role="status"
-                aria-live="polite"
-              >
-                <strong>{result.correct ? 'Correct!' : 'Not quite yet'}</strong>
-                <p>{result.explanation}</p>
-              </div>
-            ) : null}
+            <div
+              className={
+                result
+                  ? `feedback ${result.correct ? 'feedback-correct' : 'feedback-retry'}`
+                  : undefined
+              }
+              role="status"
+              aria-live="polite"
+              aria-atomic="true"
+            >
+              {result ? (
+                <>
+                  <strong>
+                    {result.correct ? 'Correct!' : 'Not quite yet'}
+                  </strong>
+                  <p>{result.explanation}</p>
+                </>
+              ) : null}
+            </div>
             {result ? (
               <button className="primary-button" type="button" onClick={reset}>
                 {result.correct ? 'Practice again' : 'Try again'}
