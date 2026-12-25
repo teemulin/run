@@ -1,4 +1,4 @@
-import { execFileSync, spawn } from 'node:child_process';
+import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { once } from 'node:events';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { createServer as createHttpsServer } from 'node:https';
@@ -86,9 +86,7 @@ export async function launchSharedFixture() {
   };
   const args = ['dist/server/src/index.js'];
   let child: ReturnType<typeof spawn> | undefined;
-  async function close() {
-    proxy.closeAllConnections();
-    await new Promise<void>((resolve) => proxy.close(() => resolve()));
+  async function stopService() {
     if (child && child.exitCode === null && child.signalCode === null) {
       const exit = once(child, 'exit');
       child.kill('SIGTERM');
@@ -99,16 +97,20 @@ export async function launchSharedFixture() {
         clearTimeout(timer);
       }
     }
-    rmSync(home, { recursive: true, force: true });
+    if (child?.exitCode !== 0) throw new Error('Service did not stop cleanly');
   }
-  try {
-    execFileSync(process.execPath, [...args, 'init-password'], {
-      cwd: serverRoot,
-      env,
-      input: PASSWORD,
-      stdio: ['pipe', 'ignore', 'pipe'],
-      timeout: 20_000,
-    });
+  async function close() {
+    proxy.closeAllConnections();
+    await new Promise<void>((resolve) => proxy.close(() => resolve()));
+    try {
+      if (child) await stopService();
+    } finally {
+      rmSync(home, { recursive: true, force: true });
+    }
+  }
+  async function startService() {
+    if (child && child.exitCode === null && child.signalCode === null)
+      throw new Error('Service already running');
     child = spawn(process.execPath, [...args, 'serve'], {
       cwd: serverRoot,
       env,
@@ -135,9 +137,38 @@ export async function launchSharedFixture() {
         reject(new Error('Service exited before startup'));
       });
     });
-    return { origin, close, ca: readFileSync(cert) };
+  }
+  function maintenance(...command: string[]) {
+    return spawnSync(process.execPath, [...args, ...command], {
+      cwd: serverRoot,
+      env,
+      encoding: 'utf8',
+      timeout: 20_000,
+    });
+  }
+  try {
+    execFileSync(process.execPath, [...args, 'init-password'], {
+      cwd: serverRoot,
+      env,
+      input: PASSWORD,
+      stdio: ['pipe', 'ignore', 'pipe'],
+      timeout: 20_000,
+    });
+    await startService();
+    return {
+      origin,
+      close,
+      ca: readFileSync(cert),
+      startService,
+      stopService,
+      maintenance,
+    };
   } catch (error) {
-    await close();
+    try {
+      await close();
+    } catch {
+      // Preserve the original startup failure rather than a secondary exit error.
+    }
     throw error;
   }
 }
