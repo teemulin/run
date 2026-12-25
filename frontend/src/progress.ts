@@ -1,9 +1,12 @@
 import { lessons } from './curriculum';
 
+export type ReviewRecord = { lessonId: string; correct: boolean };
+
 export type Progress = {
   version: 1;
   practiced: string[];
   mastered: string[];
+  reviews?: ReviewRecord[];
 };
 
 export type StorageStatus = 'ok' | 'invalid' | 'unavailable';
@@ -43,7 +46,27 @@ export function parseProgress(raw: string): Progress | null {
       practiced.length > mastered.length + 1
     )
       return null;
-    return { version: 1, practiced, mastered };
+    const progress: Progress = { version: 1, practiced, mastered };
+    if ('reviews' in value) {
+      if (!Array.isArray(value.reviews)) return null;
+      const records: ReviewRecord[] = [];
+      const seen = new Set<string>();
+      for (const record of value.reviews) {
+        if (
+          !record ||
+          typeof record !== 'object' ||
+          typeof record.lessonId !== 'string' ||
+          typeof record.correct !== 'boolean' ||
+          !mastered.includes(record.lessonId) ||
+          seen.has(record.lessonId)
+        )
+          return null;
+        seen.add(record.lessonId);
+        records.push({ lessonId: record.lessonId, correct: record.correct });
+      }
+      progress.reviews = records;
+    }
+    return progress;
   } catch {
     return null;
   }

@@ -364,3 +364,32 @@ h2 {
   min-width: 0;
   overflow-wrap: anywhere;
 }
+
+.study-menu > .secondary-button {
+  margin: 0.6rem 0 1rem;
+}
+.review-recommendation {
+  color: #355b42;
+  font-weight: 700;
+  margin: 0.9rem 0 0.25rem;
+}
+.review-details {
+  margin: 0.25rem 0 1.15rem;
+}
+.review-details summary {
+  cursor: pointer;
+  padding: 0.45rem 0;
+  color: #355b42;
+}
+.review-list {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: 0.4rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+}
+.diagnostic-gaps {
+  padding-left: 1.2rem;
+  list-style: disc;
+  margin-bottom: 0.8rem;
+}

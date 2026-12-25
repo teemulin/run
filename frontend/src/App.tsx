@@ -1,7 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { lessons } from './curriculum';
-import { evaluateChoice } from './lesson';
-import type { AnswerResult, Exercise, Lesson } from './lesson';
+import { ExerciseCard } from './ExerciseCard';
+import { StudyPanel, StudyMenu } from './StudyChecks';
+import type { StudyMode } from './StudyChecks';
+import { recordReview } from './review';
+import type { Lesson } from './lesson';
 import {
   emptyProgress,
   isUnlocked,
@@ -11,126 +14,6 @@ import {
   saveProgress,
 } from './progress';
 import type { Progress } from './progress';
-
-const kindLabels = {
-  predict: 'Predict',
-  review: 'Review',
-  complete: 'Complete',
-};
-
-function ExerciseCard({
-  exercise,
-  checkpoint,
-  finalCheckpoint,
-  onCorrect,
-  onRetry,
-  onContinue,
-}: {
-  exercise: Exercise;
-  checkpoint: boolean;
-  finalCheckpoint: boolean;
-  onCorrect: () => void;
-  onRetry: () => void;
-  onContinue: () => void;
-}) {
-  const [selected, setSelected] = useState('');
-  const [result, setResult] = useState<AnswerResult | null>(null);
-
-  return (
-    <section className="practice-card" aria-labelledby="practice-title">
-      <p className="eyebrow">
-        {checkpoint ? 'Independent check' : 'Practice'} ·{' '}
-        {kindLabels[exercise.kind]}
-      </p>
-      <h2 id="practice-title">{exercise.prompt}</h2>
-      <form
-        onSubmit={(event) => {
-          event.preventDefault();
-          if (result !== null) return;
-          const answer = evaluateChoice(exercise, selected);
-          setResult(answer);
-          if (answer?.correct) onCorrect();
-        }}
-      >
-        <fieldset disabled={result !== null} className="choice-list">
-          <legend className="sr-only">Choose an answer</legend>
-          {exercise.choices.map((choice) => (
-            <label
-              key={choice.id}
-              className={`choice ${selected === choice.id ? 'choice-selected' : ''}`}
-            >
-              <input
-                type="radio"
-                name="answer"
-                value={choice.id}
-                checked={selected === choice.id}
-                onChange={() => setSelected(choice.id)}
-              />
-              <span>{choice.label}</span>
-            </label>
-          ))}
-        </fieldset>
-        <div
-          className={
-            result
-              ? `feedback ${result.correct ? 'feedback-correct' : 'feedback-retry'}`
-              : undefined
-          }
-          role="status"
-          aria-live="polite"
-          aria-atomic="true"
-        >
-          {result ? (
-            <>
-              <strong>
-                {result.correct
-                  ? finalCheckpoint
-                    ? 'Checkpoint passed!'
-                    : 'Correct!'
-                  : 'Not quite yet'}
-              </strong>
-              <p>
-                {checkpoint
-                  ? result.correct
-                    ? finalCheckpoint
-                      ? 'You answered both independent questions correctly.'
-                      : 'One correct answer. Try the next fresh example.'
-                    : 'Return to practice, review the concept, and try the full independent check again.'
-                  : result.explanation}
-              </p>
-            </>
-          ) : null}
-        </div>
-        {result ? (
-          <button
-            className="primary-button"
-            type="button"
-            onClick={result.correct ? onContinue : onRetry}
-          >
-            {result.correct
-              ? checkpoint
-                ? finalCheckpoint
-                  ? 'Return to path'
-                  : 'Next question'
-                : 'Start independent check'
-              : checkpoint
-                ? 'Back to practice'
-                : 'Try again'}
-          </button>
-        ) : (
-          <button className="primary-button" type="submit" disabled={!selected}>
-            Check answer
-          </button>
-        )}
-      </form>
-      <p className="practice-footnote">
-        {checkpoint
-          ? 'Answer both questions without hints. A wrong answer restarts the independent check.'
-          : 'Practice is for learning; a correct practice answer does not mark the lesson mastered.'}
-      </p>
-    </section>
-  );
-}
 
 function LessonPanel({
   lesson,
@@ -224,6 +107,7 @@ export function App() {
   const [progress, setProgress] = useState(initial.progress);
   const [storageStatus, setStorageStatus] = useState(initial.status);
   const [active, setActive] = useState<string | null>(null);
+  const [study, setStudy] = useState<StudyMode | null>(null);
   const [session, setSession] = useState(0);
   const pathTitle = useRef<HTMLHeadingElement>(null);
 
@@ -239,6 +123,7 @@ export function App() {
 
   function goToPath() {
     setActive(null);
+    setStudy(null);
     pathTitle.current?.focus();
   }
 
@@ -300,6 +185,7 @@ export function App() {
                     disabled={!unlocked}
                     aria-current={active === lesson.id ? 'step' : undefined}
                     onClick={() => {
+                      setStudy(null);
                       setActive(lesson.id);
                       setSession((previous) => previous + 1);
                     }}
@@ -333,7 +219,17 @@ export function App() {
             </button>
           </div>
         </section>
-        {activeLesson ? (
+        {study ? (
+          <StudyPanel
+            key={session}
+            mode={study}
+            progress={progress}
+            onReview={(id, correct) =>
+              updateProgress(recordReview(progress, id, correct))
+            }
+            onReturn={goToPath}
+          />
+        ) : activeLesson ? (
           <LessonPanel
             key={`${activeLesson.id}-${session}`}
             lesson={activeLesson}
@@ -347,17 +243,27 @@ export function App() {
             onReturn={goToPath}
           />
         ) : (
-          <section className="path-intro">
-            <h1>Small steps. Real understanding.</h1>
-            <p className="objective">
-              Choose an available lesson, practice with feedback, then prove
-              what you know on two new examples.
-            </p>
-            <p>
-              These curated examples are read and reviewed, never executed. No
-              account or external service is needed.
-            </p>
-          </section>
+          <>
+            <StudyMenu
+              progress={progress}
+              onStart={(mode) => {
+                setActive(null);
+                setStudy(mode);
+                setSession((previous) => previous + 1);
+              }}
+            />
+            <section className="path-intro">
+              <h1>Small steps. Real understanding.</h1>
+              <p className="objective">
+                Choose an available lesson, practice with feedback, then prove
+                what you know on two new examples.
+              </p>
+              <p>
+                These curated examples are read and reviewed, never executed. No
+                account or external service is needed.
+              </p>
+            </section>
+          </>
         )}
         <footer className="lesson-footer">
           Understand the code. Then make it work.

@@ -1,6 +1,6 @@
 # Rún — roadmap
 
-**Status:** milestones 0–2 are merged and verified; [structured/manual practice first](EXECUTION_DECISION.md) is accepted. Milestone 3A implements all ten lesson topics; 3B adds review/diagnostic, followed by a real learner pilot. See [VISION.md](VISION.md), [repository status](../README.md) and [validation](VALIDATION.md).
+**Status:** milestones 0–2 are merged and verified; [structured/manual practice first](EXECUTION_DECISION.md) is accepted. Milestone 3A is merged; 3B implements review and diagnostic. A [real learner pilot](LEARNER_PILOT.md) is required before milestone 3 can be considered validated. See [VISION.md](VISION.md), [repository status](../README.md) and [validation](VALIDATION.md).
 
 The priority is a small, reliable learning experience for one individual. The product should be easy to start, enjoyable to return to, and useful for learning to understand, write, debug and verify TypeScript in AI-assisted development.
 
@@ -91,4 +91,4 @@ Each milestone starts on a focused branch, has explicit acceptance criteria, and
 - **Maintainability:** keep source, curriculum data, evaluation, and progress separate; favor a small modular app over unnecessary infrastructure. Record project-specific decisions and learning.
 - **Verification:** branch and scoped commits, current-head CI and actual runtime evidence, reviewed PR, then main CI. Distinguish source checks, local pilot and production readiness. Do not add a dependency or service merely because it is fashionable.
 
-**Next action after milestone 3A is merged and main CI is verified:** milestone 3B, review of previously learned skills and optional diagnostic; then real learner validation. The separate safety gate remains mandatory for any later runner.
+**Next action after milestone 3B is merged and main CI is verified:** run the [learner pilot](LEARNER_PILOT.md) to assess usability, comprehension and retention. Do not start milestone 4 until the pilot results and a separate user decision support it. The separate safety gate remains mandatory for any later runner.
