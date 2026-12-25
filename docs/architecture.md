@@ -4,7 +4,7 @@
 
 The earlier design proposed a React/TypeScript frontend, Express/Node.js backend, and PostgreSQL database for courses, exercises and user progress. It was an intended client/server architecture, not a fully implemented or verified system.
 
-Existing source includes a backend dependency manifest, database schema, exercise routes and a prototype execution service, plus partial frontend components. Authentication, complete app startup, end-to-end testing and safe execution are not established by this checkout.
+At the historical baseline, the source included a backend dependency manifest, database schema, exercise routes and a prototype execution service, plus partial frontend components. Authentication, complete app startup, end-to-end testing and safe execution were not established at that baseline. See the [current README](../README.md) for active frontend status.
 
 ## Current architectural direction
 

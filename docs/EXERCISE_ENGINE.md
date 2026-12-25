@@ -6,7 +6,7 @@
 
 The original design aimed to present short exercises with starter code, test cases, feedback, and result history. It included draft exercise routes, a prototype execution service, a PostgreSQL schema, sample data, partial React components and test fixtures.
 
-## What the repository currently establishes
+## Historical baseline (before milestone 0)
 
 - Backend exercise-related source can compile with the committed dependency manifest and lock. There is no complete backend application entry point or runnable backend test configuration in this checkout.
 - Frontend editor, exercise page, results and test fixtures remain partial; there is no complete frontend package or verified application build.
@@ -15,6 +15,6 @@ The original design aimed to present short exercises with starter code, test cas
 
 ## Future direction
 
-Build the initial structured/manual learning experience independently of a free-form runner. The roadmap defines the separate safety decision for enabling execution, if and when boundaries can be independently verified. Learner progress must reflect actual understanding, not just getting a test to pass.
+The active frontend is described in the [current README](../README.md). Build the structured/manual learning experience independently of a free-form runner. The roadmap defines the separate safety decision for enabling execution, if and when boundaries can be independently verified. Learner progress must reflect actual understanding, not just getting a test to pass.
 
 The full earlier implementation guide is retained in this file's Git history; its API examples and deployment steps are not current instructions.
