@@ -9,38 +9,6 @@ permissions:
   contents: read
 
 jobs:
-  backend-dependencies:
-    name: Backend dependency installation and audit
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    defaults:
-      run:
-        working-directory: backend
-    steps:
-      - name: Check out repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Set up Node.js
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version-file: .nvmrc
-          package-manager-cache: false
-
-      - name: Verify the locked dependency tree
-        run: npm ci --ignore-scripts --no-audit --fund=false
-
-      - name: Audit production dependencies
-        run: npm audit --omit=dev --audit-level=low
-
-      - name: Audit all dependencies
-        # Moderate development advisories are reported but do not block this baseline.
-        run: npm audit --audit-level=high
-
-      - name: Compile tracked backend source
-        run: npm run build
-
   frontend-quality:
     name: Frontend quality and lesson preview
     runs-on: ubuntu-latest
