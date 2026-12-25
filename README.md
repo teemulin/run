@@ -9,6 +9,7 @@ The first path is TypeScript, from basic reasoning toward junior-level developme
 - [Vision and learning principles](docs/VISION.md)
 - [Roadmap and acceptance criteria](docs/ROADMAP.md)
 - [Structured/manual practice and execution decision](docs/EXECUTION_DECISION.md)
+- [Shared browser progress and SQLite design](docs/SHARED_PROGRESS.md)
 
 The initial MVP is one local, responsive learning path with short lessons, deterministic feedback, review, and independent skill checks. No external AI service, account system, enterprise features or public deployment is required for the first milestone.
 
@@ -19,6 +20,7 @@ Rún has a **local learning preview** with the ten curated TypeScript lessons. T
 | Area | Current status |
 | --- | --- |
 | Frontend | React, TypeScript, Vite and Tailwind CSS. Ten structured lessons, practice feedback, two independent checkpoint questions per lesson, a sequential path, prioritized review and an optional diagnostic. Single-learner local progress. No learner-code execution, authentication or external AI service. |
+| Progress persistence | Separate `server/` SQLite adapter with real database tests, not yet connected to the browser or exposed over a network. |
 | Historical source | Earlier partial frontend files are preserved under `frontend/prototype/`; the existing backend remains a partial prototype and is not started or contacted by the active app. |
 | CI | [Dependency checks](https://github.com/teemulin/run/actions/workflows/dependency-checks.yml) retains the backend dependency/compile job and adds a frontend locked-install/audit, lint, formatting, typecheck, unit-test, build and browser-preview job. |
 | Safety | Do not expose the historical execution endpoint or run untrusted submissions. Structured and manual practice first; a separately reviewed and verified isolation gate is mandatory for any future free-form execution. |
@@ -55,6 +57,14 @@ For browser tests, explicitly install the Playwright-pinned Chromium in a suitab
 Progress is stored under a versioned key in this browser, not in an account or database. Use one active tab; clearing site data or resetting progress removes your saved learning history. Practice is tracked separately from passing both checkpoint questions; this is not a formal certification of mastery. Review prioritizes missed questions, unreviewed mastered skills and then oldest correct reviews; diagnostic results guide practice without changing progress. See [learner pilot](docs/LEARNER_PILOT.md).
 
 The browser suite uses a locally built preview and desktop/mobile Chromium viewports. It does not establish real-device Safari or production behavior. See [validation evidence](docs/VALIDATION.md).
+
+The new progress repository can be tested independently (no web server or learner-code execution starts):
+
+```bash
+cd server &&
+  npm ci --strict-peer-deps --ignore-scripts --no-audit --fund=false &&
+  npm test
+```
 
 The historical backend dependency/source-compilation check remains separate. It does not start the server or execute requests:
 
