@@ -459,3 +459,125 @@ test('mismatched save confirmations retain pending data and block learning', asy
     await fixture.close();
   }
 });
+
+// Headless Chromium does not consistently report native tab activation across
+// separate browser contexts. Drive the document visibility boundary explicitly;
+// the production event listener, network requests and SQLite service are real.
+async function changeVisibility(page: Page, state: 'hidden' | 'visible') {
+  return page.evaluate((visibility) => {
+    const requests: string[] = [];
+    const originalFetch = window.fetch;
+    window.fetch = (input, init) => {
+      const url = new URL(
+        input instanceof Request ? input.url : String(input),
+        window.location.href,
+      );
+      if (url.pathname === '/api/progress') {
+        requests.push(init?.method ?? 'GET');
+      }
+      return originalFetch.call(window, input, init);
+    };
+    try {
+      Object.defineProperty(document, 'visibilityState', {
+        configurable: true,
+        value: visibility,
+      });
+      document.dispatchEvent(new Event('visibilitychange'));
+      return requests;
+    } finally {
+      window.fetch = originalFetch;
+    }
+  }, state);
+}
+
+test('returning to a tab refreshes shared progress but never refreshes or resends a pending draft', async ({
+  browser,
+  viewport,
+}) => {
+  const fixture = await launchSharedFixture();
+  let a: Awaited<ReturnType<typeof device>> | undefined;
+  let b: Awaited<ReturnType<typeof device>> | undefined;
+  try {
+    a = await device(browser, fixture.origin, viewport);
+    b = await device(browser, fixture.origin, viewport);
+    await signIn(a.page);
+    await signIn(b.page);
+    expect(await changeVisibility(b.page, 'hidden')).toEqual([]);
+    await practice(a.page);
+    await expect(
+      a.page.getByText('Saved to your private server.', { exact: true }),
+    ).toBeVisible();
+    await a.page
+      .getByRole('button', { name: 'Start independent check' })
+      .click();
+    await answer(a.page, '27');
+    await a.page.getByRole('button', { name: 'Next question' }).click();
+    await answer(a.page, 'Replace + with *; the total should be 30.');
+    await expect(a.page.getByText('1 of 10 mastered')).toBeVisible();
+    await expect(b.page.getByText('0 of 10 mastered')).toBeVisible();
+    expect(await changeVisibility(b.page, 'visible')).toEqual(['GET']);
+    await expect(b.page.getByText('Shared progress refreshed.')).toBeVisible();
+    await expect(b.page.getByText('1 of 10 mastered')).toBeVisible();
+    await expect(
+      b.page.getByRole('button', { name: /Conditions and boolean logic/ }),
+    ).toBeEnabled();
+
+    // Create a genuine unconfirmed reset on B, without changing the service.
+    await b.page.route('**/api/progress', (route) =>
+      route.request().method() === 'PUT' ? route.abort() : route.continue(),
+    );
+    b.page.once('dialog', (dialog) => dialog.accept());
+    await b.page.getByRole('button', { name: 'Reset progress' }).click();
+    await expect(
+      b.page.getByText(/Not saved. Your pending change/),
+    ).toBeVisible();
+    const pending = await b.page.evaluate(() =>
+      sessionStorage.getItem('run:shared-pending'),
+    );
+    expect(pending).not.toBeNull();
+    await expect(b.page.getByText(/\(revision 2\)/)).toBeVisible();
+    await b.page.unroute('**/api/progress');
+    expect(await changeVisibility(b.page, 'hidden')).toEqual([]);
+    a.page.once('dialog', (dialog) => dialog.accept());
+    await a.page.getByRole('button', { name: 'Reset progress' }).click();
+    await expect(a.page.getByText('0 of 10 mastered')).toBeVisible();
+    await expect(
+      a.page.getByText('Saved to your private server.', { exact: true }),
+    ).toBeVisible();
+
+    // The visibility callback runs synchronously up to its first fetch. Neither
+    // GET nor PUT may be issued with a pending draft, even back online.
+    expect(await changeVisibility(b.page, 'visible')).toEqual([]);
+    await expect(
+      b.page.getByText(/Not saved. Your pending change/),
+    ).toBeVisible();
+    await expect(
+      b.page.getByRole('button', { name: 'Retry save' }),
+    ).toBeVisible();
+    await expect(b.page.getByText(/\(revision 2\)/)).toBeVisible();
+    expect(
+      await b.page.evaluate(() => sessionStorage.getItem('run:shared-pending')),
+    ).toBe(pending);
+    const response = await a.context.request.get(
+      fixture.origin + '/api/progress',
+      { headers: { 'X-Run-Request': '1' }, ignoreHTTPSErrors: true },
+    );
+    expect(response.ok()).toBe(true);
+    expect(await response.json()).toEqual({
+      revision: 3,
+      progress: { version: 1, practiced: [], mastered: [] },
+    });
+    b.page.once('dialog', (dialog) => dialog.accept());
+    await b.page
+      .getByRole('button', { name: 'Discard pending change' })
+      .click();
+    await expect(b.page.getByText('0 of 10 mastered')).toBeVisible();
+    expect(
+      await b.page.evaluate(() => sessionStorage.getItem('run:shared-pending')),
+    ).toBeNull();
+  } finally {
+    await a?.context.close();
+    await b?.context.close();
+    await fixture.close();
+  }
+});
