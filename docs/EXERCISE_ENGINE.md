@@ -8,9 +8,9 @@ The original design aimed to present short exercises with starter code, test cas
 
 ## Historical baseline (before milestone 0)
 
-- Backend exercise-related source can compile with the committed dependency manifest and lock. There is no complete backend application entry point or runnable backend test configuration in this checkout.
+- At the historical baseline, backend exercise-related source compiled with its dependency manifest and lock, but no complete application entry point or runnable test configuration existed.
 - Frontend editor, exercise page, results and test fixtures remain partial; there is no complete frontend package or verified application build.
-- The earlier source includes prototype code evaluation and syntax checks, not a verified security isolation boundary. Do not execute untrusted submissions or expose the execution endpoint. No complete or safe sandbox is claimed.
+- The earlier source included prototype code evaluation and syntax checks, not a verified security isolation boundary. The execution backend has since been removed from the checkout; its source remains in Git history. Do not execute untrusted submissions or expose the execution endpoint. No complete or safe sandbox is claimed.
 - Test fixtures are not a verified test suite, and source compilation is not runtime or integration testing.
 
 ## Future direction

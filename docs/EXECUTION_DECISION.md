@@ -1,6 +1,6 @@
 # Decision: structured and manual practice first
 
-**Milestone 2, path B.** Proposed for acceptance through this reviewed PR. Free-form learner-code execution remains disabled for the initial TypeScript path.
+**Milestone 2, path B.** Accepted; the safety gate remains in force. Free-form learner-code execution remains disabled for the initial TypeScript path.
 
 ## Why
 
@@ -8,9 +8,9 @@ Rún is a small, personal-first learning tool for developing the ability to unde
 
 ## Current boundary
 
-- Serve only the built local frontend on loopback. Curated code is displayed as text; answers are choice IDs evaluated against authored data. Do not execute learner-supplied strings, import or activate the historical execution prototype, or expose an execution endpoint.
-- Keep the historical backend and frontend prototype inactive. The backend CI job checks dependencies and compiles tracked source; it does not start a server or verify safe execution.
-- Progress is browser-local and validated, not authentication or an authoritative grading record. Do not send code, progress, credentials or other learner data to a server. Do not use personal or workplace source code as curriculum.
+- The local preview serves only the built frontend on loopback. Curated code is displayed as text; answers are choice IDs evaluated against authored data. Do not execute learner-supplied strings, import or activate the historical execution prototype, or expose an execution endpoint.
+- The historical execution backend is retired from the checkout; keep the frontend prototype inactive and do not restore the retired execution path. Its former compile/audit job never established a safe execution boundary.
+- The local preview keeps validated progress in the browser; the separate authenticated private progress service follows [the shared-progress decision](SHARED_PROGRESS.md). No learner code or personal/workplace source is transferred or executed, and no external services are authorized. Do not use personal or workplace source code as curriculum.
 - For milestone 3, support code reading, predicting outputs, choosing or arranging curated fragments, checking AI-style proposals and selecting test cases. Any manually written solution is a practice activity that must be assessed separately; it must not be executed or awarded automatic mastery merely for being entered.
 
 ## Verification
@@ -23,4 +23,4 @@ This PR strengthens the full-path Chromium test to allow only the local built pr
 
 After the initial path, assess whether automatic feedback on freely written code would demonstrably improve learning. Before enabling it, require a separate independently reviewed design and implementation with a verified trust boundary; no access to credentials, private data, host resources or other learner state; bounded resources, timeout and cancellation, safe output, and reproducible positive/negative acceptance tests in a disposable environment. If any gate is not met, execution stays off. A browser editor or a subprocess alone is not an isolation guarantee. Keep external data flow, deployment and recurring costs separate decisions.
 
-**Next:** after this decision is accepted by merge and main CI is green, proceed to milestone 3 with structured/manual exercises. This decision does not authorize untrusted execution.
+**Follow-up:** structured/manual exercises remain the chosen approach. The decision does not authorize untrusted execution.
