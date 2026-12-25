@@ -44,3 +44,6 @@ test-results/
 *.sqlite3-*
 *.db
 *.db-*
+
+# Never commit the private application data directory
+.run-progress/

@@ -8,7 +8,9 @@
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",
-    "test": "npm run build && node --test dist/server/src/*.test.js"
+    "test": "npm run build && node --test dist/server/src/*.test.js",
+    "init-password": "node dist/server/src/index.js init-password",
+    "start": "node dist/server/src/index.js serve"
   },
   "dependencies": {
     "better-sqlite3": "13.2.0"
