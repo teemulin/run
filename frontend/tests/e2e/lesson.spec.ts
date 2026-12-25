@@ -94,9 +94,38 @@ test('practice and independent mastery differ, with retry, reload and reset', as
   await noOverflow(page);
 });
 
-test('completes all three lessons and can revisit mastered lessons', async ({
+test('completes all three lessons locally and can revisit mastered lessons', async ({
   page,
+  baseURL,
 }) => {
+  if (!baseURL) throw new Error('Expected the local preview URL');
+  const origin = new URL(baseURL).origin;
+  const unexpected: string[] = [];
+  let staticRequests = 0;
+  // Allow the built preview assets, but record and block other HTTP traffic.
+  await page.route('**/*', async (route) => {
+    const request = route.request();
+    const url = new URL(request.url());
+    const type = request.resourceType();
+    const staticPreview =
+      url.origin === origin &&
+      request.method() === 'GET' &&
+      ((url.pathname === '/' && type === 'document') ||
+        (url.pathname.startsWith('/assets/') &&
+          ['script', 'stylesheet', 'font', 'image'].includes(type)) ||
+        (url.pathname === '/favicon.ico' && type === 'image'));
+    if (staticPreview) {
+      staticRequests += 1;
+      await route.continue();
+    } else {
+      unexpected.push(`${request.method()} ${request.url()}`);
+      await route.abort();
+    }
+  });
+  await page.routeWebSocket('**/*', (socket) => {
+    unexpected.push(`WebSocket ${socket.url()}`);
+    socket.close();
+  });
   await page.goto('/');
   for (const [title, practice, checkOne, checkTwo] of [
     [first, '36', '27', 'Replace + with *; the total should be 30.'],
@@ -124,6 +153,8 @@ test('completes all three lessons and can revisit mastered lessons', async ({
   await answer(page, '15');
   await expect(lessonButton(page, first)).toContainText('Mastered');
   await expect(page.getByText('3 of 3 mastered')).toBeVisible();
+  expect(staticRequests).toBeGreaterThan(0);
+  expect(unexpected).toEqual([]);
 });
 
 test('preserves unreadable saved data until explicit reset', async ({
