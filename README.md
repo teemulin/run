@@ -20,7 +20,7 @@ Rún has a **local learning preview** with the ten curated TypeScript lessons. T
 | Area | Current status |
 | --- | --- |
 | Frontend | React, TypeScript, Vite and Tailwind CSS. Ten structured lessons, practice feedback, two independent checkpoint questions per lesson, a sequential path, prioritized review and an optional diagnostic. Browser-local preview or authenticated shared progress. No learner-code execution or external AI service. |
-| Progress persistence | Separate `server/` SQLite adapter, private authenticated same-origin API, and browser sync with explicit import/conflict handling. Owner-only SQLite backup/restore commands; real-device acceptance is still pending. |
+| Progress persistence | Separate `server/` SQLite adapter, private authenticated same-origin API, and browser sync with explicit import/conflict handling. Owner-only SQLite backup/restore commands; [real-device acceptance](docs/DEVICE_PILOT.md) is still pending. |
 | Historical source | Earlier partial frontend files are preserved under `frontend/prototype/`. The incomplete execution backend has been retired from the checkout; its source remains in Git history. |
 | CI | [Dependency checks](https://github.com/teemulin/run/actions/workflows/dependency-checks.yml) runs locked installs, audits, frontend lint/format/typecheck/unit/build plus both browser suites, and real SQLite/private HTTP service tests on Linux and macOS. |
 | Safety | No execution endpoint is provided; do not activate the retired prototype or run untrusted submissions. Structured and manual practice first; a separately reviewed and verified isolation gate is mandatory for any future free-form execution. |

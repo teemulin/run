@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { evaluateChoice } from './lesson';
 import type { AnswerResult, Exercise } from './lesson';
 
@@ -31,6 +31,12 @@ export function ExerciseCard({
 }) {
   const [selected, setSelected] = useState('');
   const [result, setResult] = useState<AnswerResult | null>(null);
+  const feedback = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    // The answer controls become disabled or change meaning on submission.
+    // Focus the result before the next action, even during a shared save.
+    if (result !== null) feedback.current?.focus();
+  }, [result]);
 
   return (
     <section className="practice-card" aria-labelledby="practice-title">
@@ -80,6 +86,8 @@ export function ExerciseCard({
               : undefined
           }
           role="status"
+          ref={feedback}
+          tabIndex={result ? -1 : undefined}
           aria-live="polite"
           aria-atomic="true"
         >

@@ -10,9 +10,13 @@ async function device(
 ) {
   // The only ignored certificate error is the disposable self-signed loopback
   // proxy. Reject every other network origin; production uses trusted HTTPS.
+  const size = viewport ?? { width: 390, height: 844 };
+  const mobile = size.width <= 600;
   const context = await browser.newContext({
     ignoreHTTPSErrors: true,
-    viewport: viewport ?? { width: 390, height: 844 },
+    viewport: size,
+    isMobile: mobile,
+    hasTouch: mobile,
   });
   await context.route('**/*', (route) => {
     if (new URL(route.request().url()).origin === origin)
@@ -43,11 +47,30 @@ async function answer(page: Page, label: string) {
   await page.getByRole('button', { name: 'Check answer' }).click();
 }
 async function noOverflow(page: Page) {
-  expect(
-    await page.evaluate(
-      () => document.documentElement.scrollWidth <= window.innerWidth,
-    ),
-  ).toBe(true);
+  const layout = await page.evaluate(() => {
+    const width = document.documentElement.clientWidth;
+    return {
+      width,
+      scrollWidth: document.documentElement.scrollWidth,
+      // Diagnostic only: overflowing code text inside its own scroll region
+      // is allowed. Report boxes outside the viewport on an actual page error.
+      outside: Array.from(document.querySelectorAll('body *'))
+        .filter((element) => {
+          if (element.closest('pre')) return false;
+          const box = element.getBoundingClientRect();
+          return box.width > 0 && (box.right > width + 1 || box.left < -1);
+        })
+        .slice(0, 10)
+        .map((element) => ({
+          tag: element.tagName,
+          className: element.getAttribute('class'),
+          width: Math.round(element.getBoundingClientRect().width),
+        })),
+    };
+  });
+  expect(layout.scrollWidth, JSON.stringify(layout)).toBeLessThanOrEqual(
+    layout.width,
+  );
 }
 
 test('two actual private-browser sessions preserve CAS, conflict, logout and reset', async ({
@@ -634,6 +657,87 @@ test('private service refuses live maintenance and restored SQLite progress surv
       a.page.getByRole('button', { name: /Conditions and boolean logic/ }),
     ).toBeEnabled();
     await noOverflow(a.page);
+  } finally {
+    await a?.context.close();
+    await fixture.close();
+  }
+});
+
+test('shared login, failed save and retry maintain accessible focus and touch targets', async ({
+  browser,
+  viewport,
+}) => {
+  const fixture = await launchSharedFixture();
+  let a: Awaited<ReturnType<typeof device>> | undefined;
+  try {
+    a = await device(browser, fixture.origin, viewport);
+    const { page } = a;
+    await expect(page.getByRole('heading', { name: 'Sign in' })).toBeFocused();
+    const password = page.getByLabel('Owner password');
+    expect((await password.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+    expect(
+      await password.evaluate((element) =>
+        parseFloat(getComputedStyle(element).fontSize),
+      ),
+    ).toBeGreaterThanOrEqual(16);
+    await page.keyboard.press('Tab');
+    await expect(password).toBeFocused();
+    await page.keyboard.type(PASSWORD);
+    await page.keyboard.press('Tab');
+    await expect(
+      page.getByRole('button', { name: 'Sign in', exact: true }),
+    ).toBeFocused();
+    await page.keyboard.press('Enter');
+    const sync = page.getByRole('heading', { name: 'Shared progress' });
+    await expect(sync).toBeFocused();
+    const disclosure = page.getByText('Import existing progress', {
+      exact: true,
+    });
+    expect((await disclosure.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+    const touch = await page.evaluate(() => navigator.maxTouchPoints > 0);
+    if (touch) await disclosure.tap();
+    else await disclosure.press('Enter');
+    await expect(
+      page.getByLabel('Choose an exported Rún progress file'),
+    ).toBeVisible();
+    await noOverflow(page);
+    if (touch)
+      await page.getByRole('button', { name: /Values and expressions/ }).tap();
+    else
+      await page
+        .getByRole('button', { name: /Values and expressions/ })
+        .press('Enter');
+    await expect(
+      page.getByRole('heading', { name: 'Values and expressions' }),
+    ).toBeFocused();
+    await page.route('**/api/progress', (route) =>
+      route.request().method() === 'PUT' ? route.abort() : route.continue(),
+    );
+    const choice = page.locator('label.choice').filter({ hasText: /^36$/ });
+    expect((await choice.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+    if (touch) await choice.tap();
+    else await page.getByRole('radio', { name: '36', exact: true }).check();
+    const submit = page.getByRole('button', { name: 'Check answer' });
+    if (touch) await submit.tap();
+    else await submit.press('Enter');
+    await expect(
+      page.getByText(/Not saved. Your pending change/),
+    ).toBeVisible();
+    await expect(sync).toBeFocused();
+    await page.unroute('**/api/progress');
+    await page.keyboard.press('Tab');
+    await expect(
+      page.getByRole('button', { name: 'Retry save' }),
+    ).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(
+      page.getByText('Saved to your private server.', { exact: true }),
+    ).toBeVisible();
+    await expect(sync).toBeFocused();
+    await expect(
+      page.getByRole('button', { name: /Values and expressions/ }),
+    ).toContainText('Practiced');
+    await noOverflow(page);
   } finally {
     await a?.context.close();
     await fixture.close();

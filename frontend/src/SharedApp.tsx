@@ -35,6 +35,7 @@ export function SharedApp() {
   const [message, setMessage] = useState('');
   const [conflict, setConflict] = useState(false);
   const [epoch, setEpoch] = useState(0);
+  const focusedEpoch = useRef(0);
   const [password, setPassword] = useState('');
   const [importCandidate, setImportCandidate] = useState<Progress | null>(null);
   const [local] = useState(loadProgress);
@@ -75,11 +76,18 @@ export function SharedApp() {
   useEffect(() => {
     if (
       !busy &&
-      (pending || connectionLost || draftStatus === 'invalid') &&
-      screen === 'ready'
-    )
+      screen === 'ready' &&
+      (pending ||
+        connectionLost ||
+        draftStatus === 'invalid' ||
+        focusedEpoch.current !== epoch)
+    ) {
+      // A replacement snapshot remounts LearningApp and may remove the action
+      // that was focused. Keep the next step reachable without touching data.
       syncTitle.current?.focus();
-  }, [screen, busy, pending, connectionLost, draftStatus]);
+      focusedEpoch.current = epoch;
+    }
+  }, [screen, busy, pending, connectionLost, draftStatus, epoch]);
   useEffect(() => {
     if (screen === 'login' || screen === 'error') loginTitle.current?.focus();
   }, [screen]);

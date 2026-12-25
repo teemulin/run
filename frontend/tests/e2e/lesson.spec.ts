@@ -14,11 +14,30 @@ async function answer(page: Page, label: string) {
   await page.getByRole('button', { name: 'Check answer' }).click();
 }
 async function noOverflow(page: Page) {
-  expect(
-    await page.evaluate(
-      () => document.documentElement.scrollWidth <= window.innerWidth,
-    ),
-  ).toBe(true);
+  const layout = await page.evaluate(() => {
+    const width = document.documentElement.clientWidth;
+    return {
+      width,
+      scrollWidth: document.documentElement.scrollWidth,
+      // Diagnostic only: overflowing code text inside its own scroll region
+      // is allowed. Report boxes outside the viewport on an actual page error.
+      outside: Array.from(document.querySelectorAll('body *'))
+        .filter((element) => {
+          if (element.closest('pre')) return false;
+          const box = element.getBoundingClientRect();
+          return box.width > 0 && (box.right > width + 1 || box.left < -1);
+        })
+        .slice(0, 10)
+        .map((element) => ({
+          tag: element.tagName,
+          className: element.getAttribute('class'),
+          width: Math.round(element.getBoundingClientRect().width),
+        })),
+    };
+  });
+  expect(layout.scrollWidth, JSON.stringify(layout)).toBeLessThanOrEqual(
+    layout.width,
+  );
 }
 
 async function monitorLocalPreview(page: Page, baseURL: string | undefined) {
@@ -474,4 +493,93 @@ test('exports browser-local progress without sending it to a service', async ({
   expect(doc.mastered).toEqual([]);
   await page.reload();
   await expect(lessonButton(page, first)).toContainText('Practiced');
+});
+
+test('touch targets and keyboard navigation reach feedback, next question and back to the path', async ({
+  page,
+}) => {
+  await page.goto('/');
+  const touch = await page.evaluate(() => navigator.maxTouchPoints > 0);
+  const firstLesson = lessonButton(page, first);
+  const pathBox = await firstLesson.boundingBox();
+  expect(pathBox?.height).toBeGreaterThanOrEqual(44);
+  expect(pathBox?.width).toBeGreaterThanOrEqual(44);
+  if (touch) await firstLesson.tap();
+  else await firstLesson.press('Enter');
+  await expect(page.getByRole('heading', { name: first })).toBeFocused();
+  const code = page.locator('pre[aria-label="TypeScript example"]');
+  await page.keyboard.press('Tab');
+  await expect(code).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(
+    page.getByRole('radio', { name: '15', exact: true }),
+  ).toBeFocused();
+  for (const choice of await page.locator('label.choice').all()) {
+    const box = await choice.boundingBox();
+    expect(box?.height).toBeGreaterThanOrEqual(44);
+    expect(box?.width).toBeGreaterThanOrEqual(44);
+  }
+  await page.keyboard.press('ArrowDown');
+  await expect(
+    page.getByRole('radio', { name: '36', exact: true }),
+  ).toBeChecked();
+  await page.keyboard.press('Tab');
+  await expect(
+    page.getByRole('button', { name: 'Check answer' }),
+  ).toBeFocused();
+  await page.keyboard.press('Enter');
+  const feedback = page.getByRole('status');
+  await expect(feedback).toHaveText(/Correct!/);
+  await expect(feedback).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(
+    page.getByRole('button', { name: 'Start independent check' }),
+  ).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(
+    page.getByRole('heading', { name: 'Independent check 1 of 2' }),
+  ).toBeFocused();
+  const back = page.getByRole('button', { name: 'Back to learning path' });
+  expect((await back.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+  if (touch) await back.tap();
+  else await back.press('Enter');
+  await expect(
+    page.getByRole('heading', { name: 'TypeScript foundations' }),
+  ).toBeFocused();
+  await expect(page.getByText('0 of 10 mastered')).toBeVisible();
+  await noOverflow(page);
+});
+
+test('larger text and narrow screens keep exercise layout and disclosure targets usable', async ({
+  page,
+}) => {
+  await page.goto('/');
+  // Deterministic enlargement of rem-based text and spacing, not a claim
+  // about native Safari zoom or system accessibility settings.
+  await page.evaluate(() => {
+    document.documentElement.style.fontSize = '200%';
+  });
+  await noOverflow(page);
+  await lessonButton(page, first).click();
+  await noOverflow(page);
+  const pre = page.locator('pre[aria-label="TypeScript example"]');
+  await expect(pre).toBeVisible();
+  const scrollPolicy = await pre.evaluate(
+    (element) => getComputedStyle(element).overflowX,
+  );
+  expect(scrollPolicy).toBe('auto');
+  await answer(page, '36');
+  await page.getByRole('button', { name: 'Start independent check' }).click();
+  await answer(page, '27');
+  await page.getByRole('button', { name: 'Next question' }).click();
+  await answer(page, 'Replace + with *; the total should be 30.');
+  await noOverflow(page);
+  await page.getByRole('button', { name: 'Return to path' }).click();
+  const disclosure = page.getByText('All mastered skills (1)', { exact: true });
+  expect((await disclosure.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+  await disclosure.click();
+  await expect(
+    page.getByRole('button', { name: /Review Values and expressions/ }),
+  ).toBeVisible();
+  await noOverflow(page);
 });

@@ -49,6 +49,13 @@ function LessonPanel({
   return (
     <>
       <section className="intro" aria-labelledby="lesson-title">
+        <button
+          type="button"
+          className="secondary-button lesson-back"
+          onClick={onReturn}
+        >
+          Back to learning path
+        </button>
         <p className="eyebrow">
           TypeScript · Foundations · {String(number).padStart(2, '0')}
         </p>
@@ -196,7 +203,7 @@ export function LearningApp({
   return (
     <div className="min-h-screen">
       <header className="site-header">
-        <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-5 py-5 sm:px-8">
+        <div className="header-layout mx-auto flex max-w-5xl items-center justify-between gap-4 px-5 py-5 sm:px-8">
           <a
             className="brand"
             href="#path"
