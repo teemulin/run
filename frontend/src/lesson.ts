@@ -5,58 +5,87 @@ export type Choice = {
   explanation: string;
 };
 
-export type Lesson = {
+export type Exercise = {
   id: string;
-  title: string;
-  objective: string;
-  explanation: string;
+  kind: 'predict' | 'review' | 'complete';
   code: string;
   prompt: string;
   choices: readonly Choice[];
 };
 
-export const firstLesson: Lesson = {
-  id: 'values-and-expressions',
-  title: 'Values and expressions',
-  objective: 'Read an expression and predict its value.',
-  explanation:
-    'A variable gives a value a name. TypeScript can infer that price and quantity are numbers. Multiplication calculates a new number without changing either variable.',
-  code: 'const price = 12;\nconst quantity = 3;\nconst total = price * quantity;',
-  prompt: 'What is the value of total?',
-  choices: [
-    {
-      id: 'add',
-      label: '15',
-      correct: false,
-      explanation:
-        '15 is the sum of 12 and 3. Read the operator again: * means multiplication, not addition.',
-    },
-    {
-      id: 'multiply',
-      label: '36',
-      correct: true,
-      explanation:
-        'Exactly. TypeScript evaluates 12 × 3, so total is the number 36.',
-    },
-    {
-      id: 'text',
-      label: '"123"',
-      correct: false,
-      explanation:
-        'Both values are numbers, not text. The multiplication operator produces a number.',
-    },
-  ],
+export type Lesson = {
+  id: string;
+  title: string;
+  objective: string;
+  explanation: string;
+  practice: Exercise;
+  checkpoints: readonly Exercise[];
 };
 
 export type AnswerResult = { correct: boolean; explanation: string };
 
 // Exercises are curated data. We compare IDs; learner text is never executed.
 export function evaluateChoice(
-  lesson: Lesson,
+  exercise: Exercise,
   choiceId: string,
 ): AnswerResult | null {
-  const choice = lesson.choices.find((candidate) => candidate.id === choiceId);
+  const choice = exercise.choices.find(
+    (candidate) => candidate.id === choiceId,
+  );
   return choice
     ? { correct: choice.correct, explanation: choice.explanation }
     : null;
+}
+
+export function validateLessons(lessons: readonly Lesson[]): void {
+  const ids = new Set<string>();
+  const validId = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+  function register(id: string) {
+    if (!validId.test(id) || ids.has(id))
+      throw new Error(`Invalid or duplicate ID: ${id}`);
+    ids.add(id);
+  }
+  function requireText(...values: string[]) {
+    if (values.some((value) => !value.trim()))
+      throw new Error('Empty lesson text');
+  }
+  if (!lessons.length) throw new Error('No lessons');
+  for (const lesson of lessons) {
+    register(lesson.id);
+    requireText(lesson.title, lesson.objective, lesson.explanation);
+    if (lesson.checkpoints.length < 2)
+      throw new Error('Two independent questions required');
+    const examples = new Set<string>();
+    for (const exercise of [lesson.practice, ...lesson.checkpoints]) {
+      register(exercise.id);
+      requireText(exercise.code, exercise.prompt);
+      if (!['predict', 'review', 'complete'].includes(exercise.kind))
+        throw new Error('Invalid exercise kind');
+      if (examples.has(exercise.code.trim()))
+        throw new Error('Repeat example in lesson');
+      examples.add(exercise.code.trim());
+      const choiceIds = new Set<string>();
+      const labels = new Set<string>();
+      if (
+        exercise.choices.length < 2 ||
+        exercise.choices.filter((choice) => choice.correct === true).length !==
+          1
+      ) {
+        throw new Error('Exercise needs exactly one correct choice');
+      }
+      for (const choice of exercise.choices) {
+        requireText(choice.label, choice.explanation);
+        if (
+          !validId.test(choice.id) ||
+          choiceIds.has(choice.id) ||
+          labels.has(choice.label.trim()) ||
+          typeof choice.correct !== 'boolean'
+        ) {
+          throw new Error('Invalid or duplicate choice');
+        }
+        choiceIds.add(choice.id);
+        labels.add(choice.label.trim());
+      }
+    }
+  }
 }

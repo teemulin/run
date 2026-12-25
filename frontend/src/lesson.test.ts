@@ -1,36 +1,118 @@
 import { describe, expect, it } from 'vitest';
-import { evaluateChoice, firstLesson } from './lesson';
+import { lessons } from './curriculum';
+import { evaluateChoice, validateLessons } from './lesson';
+import type { Exercise, Lesson } from './lesson';
 
-describe('first lesson', () => {
-  it('has exactly one correct and three distinct choices', () => {
-    expect(firstLesson.choices.filter((choice) => choice.correct)).toHaveLength(
-      1,
-    );
-    expect(new Set(firstLesson.choices.map((choice) => choice.id)).size).toBe(
-      3,
-    );
+const first = lessons[0]!;
+const practice = first.practice;
+
+describe('curated curriculum', () => {
+  it('validates three distinct lessons with two checkpoints each', () => {
+    expect(lessons).toHaveLength(3);
+    expect(() => validateLessons(lessons)).not.toThrow();
+    for (const lesson of lessons) {
+      expect(lesson.checkpoints).toHaveLength(2);
+      expect(
+        lesson.checkpoints.every(
+          (question) => question.code !== lesson.practice.code,
+        ),
+      ).toBe(true);
+    }
   });
 
-  it('checks a correct answer with an explanation', () => {
-    expect(evaluateChoice(firstLesson, 'multiply')).toMatchObject({
-      correct: true,
-    });
-    expect(evaluateChoice(firstLesson, 'multiply')?.explanation).toContain(
-      '36',
-    );
+  it('evaluates every choice and returns specific feedback', () => {
+    for (const lesson of lessons) {
+      for (const exercise of [lesson.practice, ...lesson.checkpoints]) {
+        for (const choice of exercise.choices) {
+          expect(evaluateChoice(exercise, choice.id)).toEqual({
+            correct: choice.correct,
+            explanation: choice.explanation,
+          });
+        }
+        expect(evaluateChoice(exercise, 'unknown')).toBeNull();
+        expect(evaluateChoice(exercise, '')).toBeNull();
+      }
+    }
+    expect(evaluateChoice(practice, 'multiply')?.explanation).toContain('36');
   });
 
-  it('provides specific feedback for incorrect answers', () => {
-    expect(evaluateChoice(firstLesson, 'add')).toMatchObject({
-      correct: false,
-    });
-    expect(evaluateChoice(firstLesson, 'text')).toMatchObject({
-      correct: false,
-    });
+  it('has the expected answer keys, not only self-consistent flags', () => {
+    const expected = [
+      'multiply',
+      'right',
+      'right',
+      'pass',
+      'false',
+      'right',
+      'fourteen',
+      'right',
+      'right',
+    ];
+    expect(
+      lessons
+        .flatMap((lesson) => [lesson.practice, ...lesson.checkpoints])
+        .map(
+          (exercise) => exercise.choices.find((choice) => choice.correct)?.id,
+        ),
+    ).toEqual(expected);
   });
 
-  it('rejects unknown and empty IDs', () => {
-    expect(evaluateChoice(firstLesson, 'unknown')).toBeNull();
-    expect(evaluateChoice(firstLesson, '')).toBeNull();
+  it('rejects invalid IDs, duplicate IDs and repeated examples', () => {
+    expect(() => validateLessons([{ ...first, id: 'Bad ID' }])).toThrow();
+    expect(() => validateLessons([first, first])).toThrow();
+    expect(() =>
+      validateLessons([
+        { ...first, checkpoints: [practice, ...first.checkpoints] },
+      ]),
+    ).toThrow();
+    expect(() =>
+      validateLessons([
+        {
+          ...first,
+          checkpoints: [{ ...practice, id: 'new-id' }, ...first.checkpoints],
+        },
+      ]),
+    ).toThrow();
+  });
+
+  it('rejects missing checkpoints, empty text and invalid choices', () => {
+    const withPractice = (exercise: Exercise): Lesson => ({
+      ...first,
+      practice: exercise,
+    });
+    expect(() => validateLessons([{ ...first, checkpoints: [] }])).toThrow();
+    expect(() =>
+      validateLessons([withPractice({ ...practice, prompt: ' ' })]),
+    ).toThrow();
+    expect(() =>
+      validateLessons([
+        withPractice({
+          ...practice,
+          choices: practice.choices.map((choice) => ({
+            ...choice,
+            correct: true,
+          })),
+        }),
+      ]),
+    ).toThrow();
+    expect(() =>
+      validateLessons([
+        withPractice({
+          ...practice,
+          choices: [...practice.choices, practice.choices[0]!],
+        }),
+      ]),
+    ).toThrow();
+    expect(() =>
+      validateLessons([
+        withPractice({
+          ...practice,
+          choices: practice.choices.map((choice) => ({
+            ...choice,
+            correct: false,
+          })),
+        }),
+      ]),
+    ).toThrow();
   });
 });

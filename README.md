@@ -13,11 +13,11 @@ The initial MVP is one local, responsive learning path with short lessons, deter
 
 ## Current repository status (2026-12-25)
 
-Rún has a **local frontend foundation** with one curated TypeScript lesson preview. This is not the completed learning path or a production release.
+Rún has a **local learning preview** with the first three curated TypeScript lessons. This is not the completed learning path or a production release.
 
 | Area | Current status |
 | --- | --- |
-| Frontend | React, TypeScript, Vite and Tailwind CSS. One accessible multiple-choice code-reading exercise, deterministic answer feedback and retry in the browser. No learner-code execution, persisted progress, authentication or external AI service. |
+| Frontend | React, TypeScript, Vite and Tailwind CSS. Three structured lessons, practice feedback, two independent checkpoint questions per lesson, a sequential path and single-learner local progress. No learner-code execution, authentication or external AI service. |
 | Historical source | Earlier partial frontend files are preserved under `frontend/prototype/`; the existing backend remains a partial prototype and is not started or contacted by the active app. |
 | CI | [Dependency checks](https://github.com/teemulin/run/actions/workflows/dependency-checks.yml) retains the backend dependency/compile job and adds a frontend locked-install/audit, lint, formatting, typecheck, unit-test, build and browser-preview job. |
 | Safety | Do not expose the historical execution endpoint or run untrusted submissions. A reviewed isolation decision and acceptance tests are prerequisites for any free-form execution. |
@@ -32,7 +32,7 @@ cd frontend &&
   npm run dev
 ```
 
-Open the local address printed by Vite (by default `http://127.0.0.1:5173`). Stop with Ctrl-C in that terminal. The development server binds to loopback; do not expose it on a public interface. No database or backend service is required for the lesson preview.
+Open the local address printed by Vite (by default `http://127.0.0.1:5173`). Stop with Ctrl-C in that terminal. The development server binds to loopback; do not expose it on a public interface. No database or backend service is required for the learning preview.
 
 ## Quality checks
 
@@ -50,6 +50,8 @@ For browser tests, explicitly install the Playwright-pinned Chromium in a suitab
 ./node_modules/.bin/playwright install chromium &&
   npm run test:e2e
 ```
+
+Progress is stored under a versioned key in this browser, not in an account or database. Use one active tab; clearing site data or resetting progress removes your saved learning history. Practice is tracked separately from passing both checkpoint questions; this is not a formal certification of mastery.
 
 The browser suite uses a locally built preview and desktop/mobile Chromium viewports. It does not establish real-device Safari or production behavior. See [validation evidence](docs/VALIDATION.md).
 
