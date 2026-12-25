@@ -40,3 +40,40 @@ jobs:
 
       - name: Compile tracked backend source
         run: npm run build
+
+  frontend-quality:
+    name: Frontend quality and lesson preview
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+
+      - name: Verify the locked dependency tree
+        run: npm ci --strict-peer-deps --ignore-scripts --no-audit --fund=false
+
+      - name: Audit production dependencies
+        run: npm audit --omit=dev --audit-level=low
+
+      - name: Audit all dependencies
+        run: npm audit --audit-level=high
+
+      - name: Lint, format, typecheck, unit tests and build
+        run: npm run qa
+
+      - name: Install Chromium in the disposable test runner
+        run: ./node_modules/.bin/playwright install --with-deps chromium
+
+      - name: Exercise the built lesson in desktop and mobile viewports
+        run: npm run test:e2e

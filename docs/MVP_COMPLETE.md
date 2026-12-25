@@ -4,7 +4,7 @@
 
 The earlier implementation notes described an exercise-engine MVP with a PostgreSQL schema, draft execution service and exercise routes, React editor and test-result UI, sample data, and backend/frontend test fixtures. These are useful reference material, not proof of a functioning application.
 
-## Current limitations
+## Historical baseline limitations (before milestone 0)
 
 - No complete backend server entry point or runnable backend test setup is included; full backend test coverage is not established.
 - No complete frontend manifest, entry point or verified frontend runtime is included; frontend test fixtures have not been established as a runnable suite in this checkout.
@@ -13,4 +13,4 @@ The earlier implementation notes described an exercise-engine MVP with a Postgre
 
 ## Next step
 
-The new [roadmap](ROADMAP.md) defines a new personal-first TypeScript MVP, explicit CI and runtime acceptance criteria, and a safety gate before any learner-code execution. The original detailed summary remains accessible through this file's Git history, but its previous completion and security claims are superseded.
+The active frontend is tracked in the [current README](../README.md); the historical backend and execution service are not activated by it. The new [roadmap](ROADMAP.md) defines a new personal-first TypeScript MVP, explicit CI and runtime acceptance criteria, and a safety gate before any learner-code execution. The original detailed summary remains accessible through this file's Git history, but its previous completion and security claims are superseded.

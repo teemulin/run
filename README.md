@@ -13,20 +13,47 @@ The initial MVP is one local, responsive learning path with short lessons, deter
 
 ## Current repository status (2026-12-25)
 
-This repository is a **partial prototype**, not a runnable application release.
+Rún has a **local frontend foundation** with one curated TypeScript lesson preview. This is not the completed learning path or a production release.
 
 | Area | Current status |
 | --- | --- |
-| Backend | Exercise route, execution-service and database source, dependency manifest and lockfile. No backend server entry point or runnable backend test configuration in this checkout. |
-| Frontend | Partial React component/page source and test fixtures. No complete frontend manifest, application entry point or verified build. |
-| CI | [Dependency checks](https://github.com/teemulin/run/actions/workflows/dependency-checks.yml) install the locked backend dependencies, audit dependencies and compile tracked backend source; this is not a runtime or full application test. |
-| Exercise execution | Prototype only. Do not run untrusted submissions or expose an execution endpoint. A reviewed isolation design and acceptance tests are required before enabling free-form code. |
+| Frontend | React, TypeScript, Vite and Tailwind CSS. One accessible multiple-choice code-reading exercise, deterministic answer feedback and retry in the browser. No learner-code execution, persisted progress, authentication or external AI service. |
+| Historical source | Earlier partial frontend files are preserved under `frontend/prototype/`; the existing backend remains a partial prototype and is not started or contacted by the active app. |
+| CI | [Dependency checks](https://github.com/teemulin/run/actions/workflows/dependency-checks.yml) retains the backend dependency/compile job and adds a frontend locked-install/audit, lint, formatting, typecheck, unit-test, build and browser-preview job. |
+| Safety | Do not expose the historical execution endpoint or run untrusted submissions. A reviewed isolation decision and acceptance tests are prerequisites for any free-form execution. |
 
-Historical exercise-engine documents describe the earlier intended prototype and should not be read as claims that the current checkout is complete, secure or deployable.
+## Run the local frontend
 
-## Verified baseline checks
+Use the Node version in [.nvmrc](.nvmrc). From the repository root:
 
-Use the version in [.nvmrc](.nvmrc) and run the existing dependency and source-compilation workflow locally:
+```bash
+cd frontend &&
+  npm ci --strict-peer-deps --ignore-scripts --no-audit --fund=false &&
+  npm run dev
+```
+
+Open the local address printed by Vite (by default `http://127.0.0.1:5173`). Stop with Ctrl-C in that terminal. The development server binds to loopback; do not expose it on a public interface. No database or backend service is required for the lesson preview.
+
+## Quality checks
+
+From `frontend/`:
+
+```bash
+npm audit --omit=dev --audit-level=low &&
+  npm audit --audit-level=high &&
+  npm run qa
+```
+
+For browser tests, explicitly install the Playwright-pinned Chromium in a suitable test environment, then test the built preview:
+
+```bash
+./node_modules/.bin/playwright install chromium &&
+  npm run test:e2e
+```
+
+The browser suite uses a locally built preview and desktop/mobile Chromium viewports. It does not establish real-device Safari or production behavior. See [validation evidence](docs/VALIDATION.md).
+
+The historical backend dependency/source-compilation check remains separate. It does not start the server or execute requests:
 
 ```bash
 cd backend &&
@@ -35,8 +62,6 @@ cd backend &&
   npm audit --audit-level=high &&
   npm run build
 ```
-
-These checks do not start a server, run submitted code or prove an application works. See the [exact main CI baseline](https://github.com/teemulin/run/actions/runs/51609570323). Frontend dependencies, actual app startup, test coverage and safe exercise execution remain planned work.
 
 ## Development
 
