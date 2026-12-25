@@ -1,77 +1,13 @@
-import { lessons } from './curriculum';
-
-export type ReviewRecord = { lessonId: string; correct: boolean };
-
-export type Progress = {
-  version: 1;
-  practiced: string[];
-  mastered: string[];
-  reviews?: ReviewRecord[];
-};
+import { LESSON_IDS } from '../../shared/lesson-ids';
+import { emptyProgress, parseProgress } from '../../shared/progress-model';
+import type { Progress } from '../../shared/progress-model';
+export { emptyProgress, parseProgress } from '../../shared/progress-model';
+export type { Progress, ReviewRecord } from '../../shared/progress-model';
 
 export type StorageStatus = 'ok' | 'invalid' | 'unavailable';
 type StorageAccess = () => Pick<Storage, 'getItem' | 'setItem'>;
 
 export const PROGRESS_KEY = 'run:progress';
-const lessonIds = lessons.map((lesson) => lesson.id);
-
-export function emptyProgress(): Progress {
-  return { version: 1, practiced: [], mastered: [] };
-}
-
-export function parseProgress(raw: string): Progress | null {
-  try {
-    const value: unknown = JSON.parse(raw);
-    if (
-      !value ||
-      typeof value !== 'object' ||
-      !('version' in value) ||
-      value.version !== 1 ||
-      !('practiced' in value) ||
-      !('mastered' in value)
-    )
-      return null;
-    const { practiced, mastered } = value;
-    function prefix(ids: unknown): ids is string[] {
-      return (
-        Array.isArray(ids) &&
-        ids.length <= lessonIds.length &&
-        ids.every((id, index) => id === lessonIds[index])
-      );
-    }
-    if (
-      !prefix(practiced) ||
-      !prefix(mastered) ||
-      mastered.length > practiced.length ||
-      practiced.length > mastered.length + 1
-    )
-      return null;
-    const progress: Progress = { version: 1, practiced, mastered };
-    if ('reviews' in value) {
-      if (!Array.isArray(value.reviews)) return null;
-      const records: ReviewRecord[] = [];
-      const seen = new Set<string>();
-      for (const record of value.reviews) {
-        if (
-          !record ||
-          typeof record !== 'object' ||
-          typeof record.lessonId !== 'string' ||
-          typeof record.correct !== 'boolean' ||
-          !mastered.includes(record.lessonId) ||
-          seen.has(record.lessonId)
-        )
-          return null;
-        seen.add(record.lessonId);
-        records.push({ lessonId: record.lessonId, correct: record.correct });
-      }
-      progress.reviews = records;
-    }
-    return progress;
-  } catch {
-    return null;
-  }
-}
-
 export function loadProgress(
   getStorage: StorageAccess = () => window.localStorage,
 ): {
@@ -103,7 +39,7 @@ export function saveProgress(
 }
 
 export function isUnlocked(progress: Progress, id: string): boolean {
-  const index = lessonIds.indexOf(id);
+  const index = LESSON_IDS.findIndex((lessonId) => lessonId === id);
   return index >= 0 && index <= progress.mastered.length;
 }
 

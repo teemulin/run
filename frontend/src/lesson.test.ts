@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { lessons } from './curriculum';
+import { LESSON_IDS } from '../../shared/lesson-ids';
 import { evaluateChoice, validateLessons } from './lesson';
 import type { Exercise, Lesson } from './lesson';
 
@@ -9,6 +10,7 @@ const practice = first.practice;
 describe('curated curriculum', () => {
   it('validates ten distinct lessons with two checkpoints each', () => {
     expect(lessons).toHaveLength(10);
+    expect(lessons.map((lesson) => lesson.id)).toEqual([...LESSON_IDS]);
     expect(() => validateLessons(lessons)).not.toThrow();
     for (const lesson of lessons) {
       expect(lesson.checkpoints).toHaveLength(2);
