@@ -11,6 +11,23 @@ import type {
   SaveResult,
 } from './progress-store.js';
 
+export function parseStoredSnapshot(row: unknown): ProgressSnapshot {
+  if (
+    !row ||
+    typeof row !== 'object' ||
+    !('revision' in row) ||
+    typeof row.revision !== 'number' ||
+    !Number.isSafeInteger(row.revision) ||
+    row.revision < 0 ||
+    !('payload' in row) ||
+    typeof row.payload !== 'string'
+  )
+    throw new Error('Invalid stored progress snapshot');
+  const progress = parseProgress(row.payload);
+  if (!progress) throw new Error('Invalid stored progress payload');
+  return { revision: row.revision, progress };
+}
+
 // Caller must supply a trusted, private database path. No network service or
 // learner-code execution is started by opening this repository.
 export function openSqliteProgressStore(filename: string): ProgressStore {
@@ -25,19 +42,7 @@ export function openSqliteProgressStore(filename: string): ProgressStore {
     );
 
     function read(): ProgressSnapshot {
-      const row = select.get() as
-        { revision: number; payload: string } | undefined;
-      if (
-        !row ||
-        !Number.isSafeInteger(row.revision) ||
-        row.revision < 0 ||
-        typeof row.payload !== 'string'
-      ) {
-        throw new Error('Invalid stored progress snapshot');
-      }
-      const progress = parseProgress(row.payload);
-      if (!progress) throw new Error('Invalid stored progress payload');
-      return { revision: row.revision, progress };
+      return parseStoredSnapshot(select.get());
     }
 
     // Validate the existing row without modifying or replacing bad data.

@@ -34,7 +34,7 @@ The new service uses Node's built-in HTTP and crypto APIs, with no new package d
 
 The intended deployment is a trusted **private HTTPS** reverse proxy on the same host, configured to preserve the HTTPS host and forward `X-Forwarded-Proto: https`. The app accepts exactly the configured HTTPS host and rejects mismatched origins; API requests require the `X-Run-Request: 1` header and writes require the exact Origin. There is no CORS, authentication by forwarded identity, public bind, or HTTP login mode. The local OS account and local processes are trusted, as is the terminating proxy. This is not a network sandbox. The actual Tailscale Serve host/header behavior, private access restrictions and Safari cookies must be verified on the owner's devices before use; no Funnel or public proxy.
 
-One owner passphrase is initialized explicitly from stdin (16–1024 UTF-8 bytes; use a long unique password). Only a salted scrypt hash is stored; use a password manager. The per-user directory `~/.run-progress` is created with mode 0700, files mode 0600, and startup rejects unsafe permissions, symlink entries and hard-linked files. Keep this directory outside the checkout and all served files; never clone or copy it into a project. No path supplied by a request is used to open a file. The SQLite database and password hash are not served. Private backups/rotation are a later operational step.
+One owner passphrase is initialized explicitly from stdin (16–1024 UTF-8 bytes; use a long unique password). Only a salted scrypt hash is stored; use a password manager. The per-user directory `~/.run-progress` is created with mode 0700, files mode 0600, and startup rejects unsafe permissions, symlink entries and hard-linked files. Keep this directory outside the checkout and all served files; never clone or copy it into a project. No path supplied by a request is used to open a file. The SQLite database and password hash are not served. Private backup and recovery commands are available below; automatic scheduling and off-device backup are not configured.
 
 After a locked install in both packages, build the frontend and server. In a shell with history-safe hidden input, initialize the password once; for example, in **bash**:
 
@@ -62,7 +62,7 @@ The default local port is 4310. Stop with Ctrl-C. Sessions are random, in-memory
 | GET /api/progress | Authenticated revision and progress snapshot. |
 | PUT /api/progress | Authenticated, validated revision and progress; 200 on save, 409 with current snapshot on conflict. |
 
-The API uses the same compare-and-set contract for import and reset; the UI previews imports and asks for explicit confirmation before replacing shared progress. No automated merge of learning data, silent import, or last-writer-wins behavior. Database backup/restore and the real Mac/iPhone pilot remain pending.
+The API uses the same compare-and-set contract for import and reset; the UI previews imports and asks for explicit confirmation before replacing shared progress. No automated merge of learning data, silent import, or last-writer-wins behavior. Database backup/restore is an owner-only CLI operation; the real Mac/iPhone pilot remains pending.
 
 ## Browser sync and local preview
 
@@ -73,3 +73,26 @@ The API uses the same compare-and-set contract for import and reset; the UI prev
 - Shared reset always confirms and uses the current revision; a stale zero-progress browser cannot silently reset a newer server snapshot. Logout revokes the session and removes shared learning content from the screen; resolve or explicitly discard any pending change first.
 
 CI exercises built frontend login, saving, two separate browser contexts, actual SQLite conflict, explicit discard, reset, interrupted save and recovery, validated import, secure cookie attributes, return-to-tab refresh and pending-draft protection, and logout through a disposable loopback TLS proxy. Chromium viewports are 1280, 390 and 320 px. Only the test contexts accept their ephemeral self-signed certificate and restrict requests to the fixture origin. Production requires the trusted private HTTPS setup; transiting a real Tailscale network and iPhone Safari behavior still need the device pilot.
+
+## Backup and recovery
+
+Run maintenance from `server/` after a locked install and `npm run build`. First resolve any pending browser changes, sign out, and stop the private service (Ctrl-C in its serving terminal). Do not run these commands against a real learner's data as part of testing. The server and maintenance CLI take the same exclusive directory lock; they cannot run concurrently.
+
+```bash
+npm run backup
+# Prints: Backup created: progress-<timestamp>-<unique-id>.sqlite
+```
+
+This uses SQLite's consistent backup API, verifies the schema, integrity, exact revision and validated progress of the copy, and saves an owner-only standalone file under `~/.run-progress/backups/`. Each backup has a distinct generated name and is never overwritten. Only the progress database is backed up; the owner password hash is not included. Keep backups private and outside the repository. This is a local backup, not automatic rotation, encryption, or off-device disaster protection; retain a separate protected copy if needed.
+
+To restore, select the exact existing filename (not an absolute path), understand that it will replace shared progress, and explicitly confirm:
+
+```bash
+npm run restore -- progress-<timestamp>-<unique-id>.sqlite --confirm
+```
+
+The command checks the backup's integrity, schema, payload and owner-only permissions; rejects path traversal, symlinks, hard links and SQLite sidecars; and first creates a verified pre-restore safety backup of any valid current database. The selected progress is applied transactionally as a **new** revision greater than both current and backed-up revisions. The password hash and browser-local history are unchanged. The service remains stopped until you restart it explicitly; the restart invalidates old authenticated sessions. Sign in again and check your path; never resend an old pending browser draft blindly. To undo a mistaken restore, restore the printed pre-restore backup by the same procedure.
+
+If the live database is missing, a valid backup can restore into a new database. If the live database is corrupt, the command refuses to overwrite it. With the service stopped and all browser sessions closed, preserve the original database and any associated `-journal`, `-wal` or `-shm` files together in a separate owner-only recovery directory before attempting a restore into a missing database. Do not delete the originals. If progress was lost, discard any pre-recovery pending browser drafts before resuming; their old revision numbers may be unrelated to the recovered database. If a failed shutdown leaves the empty `~/.run-progress/database.lock` directory, verify no Rún service or maintenance process is still running before manually removing that empty directory with `rmdir`; never remove a live lock or recursively delete private data. The local OS account remains trusted; this is not protection against arbitrary concurrent same-owner processes.
+
+The storage suite tests real databases, pre-restore copies, revision monotonicity and rejection of unsafe/corrupt files. The shared browser suite additionally exercises the actual CLI, refusal during service runtime, real service stop/start, and learning progress after recovery. Actual Mac/iPhone private-network acceptance and backup retention policy remain separate.

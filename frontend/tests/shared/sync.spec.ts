@@ -581,3 +581,61 @@ test('returning to a tab refreshes shared progress but never refreshes or resend
     await fixture.close();
   }
 });
+
+test('private service refuses live maintenance and restored SQLite progress survives service restart', async ({
+  browser,
+  viewport,
+}) => {
+  const fixture = await launchSharedFixture();
+  let a: Awaited<ReturnType<typeof device>> | undefined;
+  try {
+    a = await device(browser, fixture.origin, viewport);
+    await signIn(a.page);
+    await practice(a.page);
+    await expect(
+      a.page.getByText('Saved to your private server.', { exact: true }),
+    ).toBeVisible();
+    await a.page
+      .getByRole('button', { name: 'Start independent check' })
+      .click();
+    await answer(a.page, '27');
+    await a.page.getByRole('button', { name: 'Next question' }).click();
+    await answer(a.page, 'Replace + with *; the total should be 30.');
+    await expect(a.page.getByText('1 of 10 mastered')).toBeVisible();
+    const whileRunning = fixture.maintenance('backup');
+    expect(whileRunning.status).not.toBe(0);
+    expect(whileRunning.stderr).toContain('database is in use');
+    await fixture.stopService();
+    const backedUp = fixture.maintenance('backup');
+    expect(backedUp.status, backedUp.stderr).toBe(0);
+    const name = /Backup created: (\S+)/.exec(backedUp.stdout)?.[1];
+    if (!name) throw new Error('Expected backup name');
+    await fixture.startService();
+    await a.page.reload();
+    await a.page.getByLabel('Owner password').fill(PASSWORD);
+    await a.page.getByRole('button', { name: 'Sign in', exact: true }).click();
+    await expect(a.page.getByText('1 of 10 mastered')).toBeVisible();
+    const liveRestore = fixture.maintenance('restore', name, '--confirm');
+    expect(liveRestore.status).not.toBe(0);
+    expect(liveRestore.stderr).toContain('database is in use');
+    a.page.once('dialog', (dialog) => dialog.accept());
+    await a.page.getByRole('button', { name: 'Reset progress' }).click();
+    await expect(a.page.getByText('0 of 10 mastered')).toBeVisible();
+    await fixture.stopService();
+    const restored = fixture.maintenance('restore', name, '--confirm');
+    expect(restored.status, restored.stderr).toBe(0);
+    expect(restored.stdout).toContain('Pre-restore backup:');
+    await fixture.startService();
+    await a.page.reload();
+    await a.page.getByLabel('Owner password').fill(PASSWORD);
+    await a.page.getByRole('button', { name: 'Sign in', exact: true }).click();
+    await expect(a.page.getByText('1 of 10 mastered')).toBeVisible();
+    await expect(
+      a.page.getByRole('button', { name: /Conditions and boolean logic/ }),
+    ).toBeEnabled();
+    await noOverflow(a.page);
+  } finally {
+    await a?.context.close();
+    await fixture.close();
+  }
+});

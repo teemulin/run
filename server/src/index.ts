@@ -9,12 +9,15 @@ import {
   parseOrigin,
 } from './http-service.js';
 import {
+  acquireDataLock,
+  DataBusyError,
   initializePassword,
   privateDataDirectory,
   privateDatabasePath,
   readPassword,
 } from './private-data.js';
 import { openSqliteProgressStore } from './sqlite-progress-store.js';
+import { backupProgress, restoreProgress } from './private-backup.js';
 
 function dataDirectory() {
   const home = realpathSync(homedir());
@@ -42,7 +45,28 @@ async function main() {
     console.log('Owner password initialized.');
     return;
   }
-  if (command !== 'serve') throw new Error('Use init-password or serve');
+  if (command === 'backup' && process.argv.length === 3) {
+    const name = await backupProgress(dataDirectory());
+    console.log('Backup created: ' + name);
+    return;
+  }
+  if (
+    command === 'restore' &&
+    process.argv.length === 5 &&
+    process.argv[4] === '--confirm'
+  ) {
+    const name = process.argv[3];
+    if (!name) throw new Error('Missing backup name');
+    const safety = await restoreProgress(dataDirectory(), name);
+    console.log(
+      'Progress restored.' + (safety ? ' Pre-restore backup: ' + safety : ''),
+    );
+    return;
+  }
+  if (command !== 'serve')
+    throw new Error(
+      'Use init-password, serve, backup, or restore <backup-name> --confirm',
+    );
   const origin = process.env.RUN_ORIGIN ?? '';
   parseOrigin(origin);
   const port = Number(process.env.RUN_PORT ?? '4310');
@@ -52,50 +76,62 @@ async function main() {
     fileURLToPath(new URL('../../../../frontend/dist', import.meta.url)),
   );
   const directory = dataDirectory();
-  const passwordHash = readPassword(directory);
-  parsePasswordHash(passwordHash);
-  const store = openSqliteProgressStore(privateDatabasePath(directory));
+  const release = acquireDataLock(directory);
   try {
-    const service = createProgressService({
-      origin,
-      passwordHash,
-      store,
-      assets,
-      onError: () => console.error('Rún request failed'),
-    });
-    const actual = await service.listen(port);
-    console.log(
-      'Rún listening on loopback port ' +
-        actual +
-        '; private HTTPS proxy required.',
-    );
-    let closing = false;
-    async function stop() {
-      if (closing) return;
-      closing = true;
-      try {
-        await service.close();
-      } finally {
-        await store.close();
-      }
-    }
-    for (const event of ['SIGINT', 'SIGTERM'] as const) {
-      process.once(event, () => {
-        void stop().catch(() => {
-          process.exitCode = 1;
-        });
+    const passwordHash = readPassword(directory);
+    parsePasswordHash(passwordHash);
+    const store = openSqliteProgressStore(privateDatabasePath(directory));
+    try {
+      const service = createProgressService({
+        origin,
+        passwordHash,
+        store,
+        assets,
+        onError: () => console.error('Rún request failed'),
       });
+      const actual = await service.listen(port);
+      console.log(
+        'Rún listening on loopback port ' +
+          actual +
+          '; private HTTPS proxy required.',
+      );
+      let closing = false;
+      async function stop() {
+        if (closing) return;
+        closing = true;
+        try {
+          await service.close();
+        } finally {
+          try {
+            await store.close();
+          } finally {
+            release();
+          }
+        }
+      }
+      for (const event of ['SIGINT', 'SIGTERM'] as const) {
+        process.once(event, () => {
+          void stop().catch(() => {
+            process.exitCode = 1;
+          });
+        });
+      }
+    } catch (error) {
+      await store.close();
+      throw error;
     }
   } catch (error) {
-    await store.close();
+    release();
     throw error;
   }
 }
 
-main().catch(() => {
+main().catch((error: unknown) => {
   // Do not log paths, credentials, learner progress or request contents.
   console.error(
-    'Rún startup failed. Check the private data directory, password, frontend build and HTTPS origin.',
+    error instanceof DataBusyError
+      ? 'Rún database is in use or the lock is stale. Stop the service and consult the recovery guide.'
+      : 'Rún command failed. Check the private data directory, backup arguments, password, frontend build and HTTPS origin.',
   );
   process.exitCode = 1;
 });
