@@ -137,7 +137,10 @@ test('actual HTTP service serves only built assets and validates its configured 
   const root = mkdtempSync(join(tmpdir(), 'run-assets-'));
   const store = openSqliteProgressStore(':memory:');
   mkdirSync(join(root, 'assets'));
-  writeFileSync(join(root, 'index.html'), '<html>Rún</html>');
+  writeFileSync(
+    join(root, 'index.html'),
+    '<html><head></head><body>Rún</body></html>',
+  );
   writeFileSync(join(root, 'assets', 'index-test.js'), '/* built script */');
   writeFileSync(join(root, 'other.txt'), 'not served');
   const svc = createProgressService({
@@ -151,6 +154,7 @@ test('actual HTTP service serves only built assets and validates its configured 
     const page = await http(port, '/');
     assert.equal(page.status, 200);
     assert.match(page.text, /Rún/);
+    assert.match(page.text, /name="run-progress-mode" content="shared"/);
     assert.match(
       String(page.headers['content-security-policy']),
       /frame-ancestors 'none'/,

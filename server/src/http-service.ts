@@ -24,6 +24,19 @@ export function loadFrontend(directory: string): ReadonlyMap<string, Asset> {
   )
     throw new Error('Build the frontend first');
   add('/', join(directory, 'index.html'), 'text/html; charset=utf-8');
+  const index = assets.get('/');
+  if (!index) throw new Error('Missing built frontend document');
+  const html = index.body.toString('utf8');
+  if (!html.includes('</head>')) throw new Error('Missing frontend head');
+  assets.set('/', {
+    ...index,
+    body: Buffer.from(
+      html.replace(
+        '</head>',
+        '<meta name="run-progress-mode" content="shared"></head>',
+      ),
+    ),
+  });
   for (const name of readdirSync(join(directory, 'assets'))) {
     if (!/^[a-zA-Z0-9_-]+\.(js|css)$/.test(name)) continue;
     add(

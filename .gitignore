@@ -47,3 +47,6 @@ test-results/
 
 # Never commit the private application data directory
 .run-progress/
+
+# Local learning progress exports
+run-progress*.json
