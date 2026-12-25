@@ -1,12 +1,33 @@
 import { expect, test } from '@playwright/test';
+import type { Page } from '@playwright/test';
 
-test('loads the first lesson and supports feedback, retry and correct answer', async ({
+const first = 'Values and expressions';
+const second = 'Conditions and boolean logic';
+const third = 'Functions and parameters';
+
+function lessonButton(page: Page, title: string) {
+  return page.getByRole('button', { name: new RegExp(title) });
+}
+async function answer(page: Page, label: string) {
+  await page.getByRole('radio', { name: label, exact: true }).check();
+  await page.getByRole('button', { name: 'Check answer' }).click();
+}
+async function noOverflow(page: Page) {
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth,
+    ),
+  ).toBe(true);
+}
+
+test('practice and independent mastery differ, with retry, reload and reset', async ({
   page,
 }) => {
   await page.goto('/');
-  await expect(
-    page.getByRole('heading', { name: 'Values and expressions' }),
-  ).toBeVisible();
+  await expect(page.getByText('0 of 3 mastered')).toBeVisible();
+  await expect(lessonButton(page, second)).toBeDisabled();
+  await lessonButton(page, first).click();
+  await expect(page.getByRole('heading', { name: first })).toBeVisible();
   await expect(
     page.getByText('const total = price * quantity;', { exact: false }),
   ).toBeVisible();
@@ -14,28 +35,140 @@ test('loads the first lesson and supports feedback, retry and correct answer', a
   await expect(feedback).toBeAttached();
   await expect(feedback).toHaveText('');
   await expect(feedback).toHaveAttribute('aria-live', 'polite');
-  const initialOverflow = await page.evaluate(
-    () => document.documentElement.scrollWidth > window.innerWidth,
-  );
-  expect(initialOverflow).toBe(false);
-  const check = page.getByRole('button', { name: 'Check answer' });
-  await expect(check).toBeDisabled();
-  await page.getByRole('radio', { name: '15', exact: true }).check();
-  await check.click();
+  await noOverflow(page);
+  await expect(
+    page.getByRole('button', { name: 'Check answer' }),
+  ).toBeDisabled();
+  await answer(page, '15');
   await expect(feedback).toContainText('Not quite yet');
   await page.getByRole('button', { name: 'Try again' }).click();
   await expect(feedback).toHaveText('');
-  await expect(check).toBeDisabled();
-  await page.getByRole('radio', { name: '36', exact: true }).check();
-  await check.click();
+  await answer(page, '36');
   await expect(feedback).toContainText('Correct!');
-  await page.getByRole('button', { name: 'Practice again' }).click();
-  await expect(feedback).toHaveText('');
-  await expect(check).toBeDisabled();
-  const noHorizontalOverflow = await page.evaluate(
-    () => document.documentElement.scrollWidth <= window.innerWidth,
+  await expect(lessonButton(page, first)).toContainText('Practiced');
+  await expect(lessonButton(page, second)).toBeDisabled();
+
+  // Refresh persists practice but it cannot count as mastery.
+  await page.reload();
+  await expect(lessonButton(page, first)).toContainText('Practiced');
+  await expect(page.getByText('0 of 3 mastered')).toBeVisible();
+  await lessonButton(page, first).click();
+  await answer(page, '36');
+  await page.getByRole('button', { name: 'Start independent check' }).click();
+  await expect(page.getByText('Independent check 1 of 2')).toBeVisible();
+  await expect(page.getByText('The idea')).toHaveCount(0);
+  await answer(page, '27');
+  await page.getByRole('button', { name: 'Next question' }).click();
+  await expect(lessonButton(page, second)).toBeDisabled();
+  await answer(page, 'The proposal already meets the requirement.');
+  await expect(feedback).toContainText('Not quite yet');
+  await expect(lessonButton(page, first)).toContainText('Practiced');
+  await page.getByRole('button', { name: 'Back to practice' }).click();
+  await answer(page, '36');
+  await page.getByRole('button', { name: 'Start independent check' }).click();
+  await answer(page, '27');
+  await page.getByRole('button', { name: 'Next question' }).click();
+  await noOverflow(page);
+  await answer(page, 'Replace + with *; the total should be 30.');
+  await expect(feedback).toContainText('Checkpoint passed!');
+  await expect(lessonButton(page, first)).toContainText('Mastered');
+  await expect(lessonButton(page, second)).toBeEnabled();
+  await page.getByRole('button', { name: 'Return to path' }).click();
+  await expect(
+    page.getByRole('heading', { name: 'TypeScript foundations' }),
+  ).toBeFocused();
+  await page.reload();
+  await expect(page.getByText('1 of 3 mastered')).toBeVisible();
+  await expect(lessonButton(page, first)).toContainText('Mastered');
+  await expect(lessonButton(page, second)).toBeEnabled();
+  await expect(lessonButton(page, third)).toBeDisabled();
+
+  page.once('dialog', (dialog) => dialog.dismiss());
+  await page.getByRole('button', { name: 'Reset progress' }).click();
+  await expect(page.getByText('1 of 3 mastered')).toBeVisible();
+  page.once('dialog', (dialog) => dialog.accept());
+  await page.getByRole('button', { name: 'Reset progress' }).click();
+  await page.reload();
+  await expect(page.getByText('0 of 3 mastered')).toBeVisible();
+  await expect(lessonButton(page, second)).toBeDisabled();
+  await noOverflow(page);
+});
+
+test('completes all three lessons and can revisit mastered lessons', async ({
+  page,
+}) => {
+  await page.goto('/');
+  for (const [title, practice, checkOne, checkTwo] of [
+    [first, '36', '27', 'Replace + with *; the total should be 30.'],
+    [second, 'Pass', 'false', 'Keep it; test ages 17, 18 and 19.'],
+    [third, '14', '8', 'return price * count;'],
+  ] as const) {
+    await lessonButton(page, title).click();
+    await answer(page, practice);
+    await page.getByRole('button', { name: 'Start independent check' }).click();
+    await answer(page, checkOne);
+    await page.getByRole('button', { name: 'Next question' }).click();
+    await answer(page, checkTwo);
+    await expect(page.getByRole('status')).toContainText('Checkpoint passed!');
+    await noOverflow(page);
+    await page.getByRole('button', { name: 'Return to path' }).click();
+  }
+  await expect(page.getByText('3 of 3 mastered')).toBeVisible();
+  await page.reload();
+  await expect(
+    page.getByText('All three introductory lessons mastered.', {
+      exact: false,
+    }),
+  ).toBeVisible();
+  await lessonButton(page, first).click();
+  await answer(page, '15');
+  await expect(lessonButton(page, first)).toContainText('Mastered');
+  await expect(page.getByText('3 of 3 mastered')).toBeVisible();
+});
+
+test('preserves unreadable saved data until explicit reset', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await page.evaluate(() => {
+    localStorage.setItem('run:progress', '{"version":99}');
+    localStorage.setItem('other-app', 'untouched');
+  });
+  await page.reload();
+  await expect(
+    page.getByText('Saved progress could not be read.', { exact: false }),
+  ).toBeVisible();
+  await lessonButton(page, first).click();
+  await answer(page, '36');
+  expect(await page.evaluate(() => localStorage.getItem('run:progress'))).toBe(
+    '{"version":99}',
   );
-  expect(noHorizontalOverflow).toBe(true);
+  page.once('dialog', (dialog) => dialog.accept());
+  await page.getByRole('button', { name: 'Reset progress' }).click();
+  await page.reload();
+  await expect(page.getByText('Progress stays in this browser.')).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem('other-app'))).toBe(
+    'untouched',
+  );
+  await expect(page.getByText('0 of 3 mastered')).toBeVisible();
+});
+
+test('continues in memory and warns if storage writes fail', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    Storage.prototype.setItem = () => {
+      throw new DOMException('Unavailable', 'QuotaExceededError');
+    };
+  });
+  await page.goto('/');
+  await lessonButton(page, first).click();
+  await answer(page, '36');
+  await expect(
+    page.getByText('Browser storage is unavailable.', { exact: false }),
+  ).toBeVisible();
+  await expect(lessonButton(page, first)).toContainText('Practiced');
+  await expect(lessonButton(page, second)).toBeDisabled();
 });
 
 test('footer text has normal-text contrast against the page', async ({

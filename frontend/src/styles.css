@@ -252,3 +252,114 @@ h2 {
     font-size: 1.25rem;
   }
 }
+
+.path-card,
+.path-intro {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+.path-card {
+  background: #fffdf7;
+  border: 1px solid #ddd7c8;
+  border-radius: 1.1rem;
+  padding: clamp(1rem, 3vw, 1.5rem);
+}
+.path-heading {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.5rem 1rem;
+}
+.path-heading h2 {
+  margin-bottom: 0.5rem;
+}
+.path-count,
+.path-complete {
+  color: #355b42;
+  font-weight: 700;
+}
+.path-count {
+  margin: 0;
+  font-size: 0.9rem;
+}
+.path-list {
+  list-style: none;
+  padding: 0;
+  margin: 0.7rem 0 0;
+  display: grid;
+  gap: 0.7rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+}
+.path-button {
+  text-align: left;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  border: 1px solid #d5d9cd;
+  border-radius: 0.7rem;
+  padding: 0.75rem;
+  background: #fffdfa;
+  min-height: 60px;
+  cursor: pointer;
+}
+.path-button[aria-current='step'] {
+  background: #e8f0e5;
+  border-color: #648e6d;
+}
+.path-button:disabled {
+  color: #59645b;
+  background: #f0eee7;
+  cursor: not-allowed;
+}
+.path-number {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 1.8rem;
+  height: 1.8rem;
+  border-radius: 50%;
+  border: 1px solid #648e6d;
+  font-weight: 700;
+}
+.path-label {
+  display: grid;
+  gap: 0.2rem;
+  overflow-wrap: anywhere;
+}
+.path-label > span {
+  font-size: 0.8rem;
+  color: #526358;
+}
+.path-settings {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 0.8rem;
+}
+.storage-message {
+  color: #526358;
+  font-size: 0.85rem;
+  margin: 0;
+  flex: 1 1 12rem;
+}
+.secondary-button {
+  border: 1px solid #648e6d;
+  border-radius: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  min-height: 44px;
+  color: #355b42;
+  background: transparent;
+  cursor: pointer;
+}
+.path-intro {
+  max-width: 44rem;
+  line-height: 1.6;
+}
+.choice span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
