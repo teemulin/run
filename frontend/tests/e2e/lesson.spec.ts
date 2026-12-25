@@ -14,13 +14,30 @@ async function answer(page: Page, label: string) {
   await page.getByRole('button', { name: 'Check answer' }).click();
 }
 async function noOverflow(page: Page) {
-  expect(
-    await page.evaluate(
-      () =>
-        document.documentElement.scrollWidth <=
-        document.documentElement.clientWidth,
-    ),
-  ).toBe(true);
+  const layout = await page.evaluate(() => {
+    const width = document.documentElement.clientWidth;
+    return {
+      width,
+      scrollWidth: document.documentElement.scrollWidth,
+      // Diagnostic only: overflowing code text inside its own scroll region
+      // is allowed. Report boxes outside the viewport on an actual page error.
+      outside: Array.from(document.querySelectorAll('body *'))
+        .filter((element) => {
+          if (element.closest('pre')) return false;
+          const box = element.getBoundingClientRect();
+          return box.width > 0 && (box.right > width + 1 || box.left < -1);
+        })
+        .slice(0, 10)
+        .map((element) => ({
+          tag: element.tagName,
+          className: element.getAttribute('class'),
+          width: Math.round(element.getBoundingClientRect().width),
+        })),
+    };
+  });
+  expect(layout.scrollWidth, JSON.stringify(layout)).toBeLessThanOrEqual(
+    layout.width,
+  );
 }
 
 async function monitorLocalPreview(page: Page, baseURL: string | undefined) {
