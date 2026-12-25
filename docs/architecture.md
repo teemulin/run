@@ -8,6 +8,6 @@ At the historical baseline, the source included a backend dependency manifest, d
 
 ## Current architectural direction
 
-Start with the smallest local-first responsive learning app, with deterministic content and progress separate from the UI. Keep old source as reference; do not activate the prototype execution route. A future backend or database must solve an identified need and have a reviewed design. Any execution of learner code requires its own independently verified safety boundary and acceptance gate; structured/manual exercises remain available without one.
+Start with the smallest local-first responsive learning app, with deterministic content and progress separate from the UI. The retired execution backend remains in Git history for reference; do not restore its execution route. The current [private progress service](SHARED_PROGRESS.md) solves a distinct, reviewed need. Any execution of learner code requires its own independently verified safety boundary and acceptance gate; structured/manual exercises remain available without one.
 
 Follow [ROADMAP.md](ROADMAP.md) for the next implementation milestone. The detailed original architecture is retained in this file's Git history for reference, not as current setup or security instructions.

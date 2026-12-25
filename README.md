@@ -21,9 +21,9 @@ Rún has a **local learning preview** with the ten curated TypeScript lessons. T
 | --- | --- |
 | Frontend | React, TypeScript, Vite and Tailwind CSS. Ten structured lessons, practice feedback, two independent checkpoint questions per lesson, a sequential path, prioritized review and an optional diagnostic. Browser-local preview or authenticated shared progress. No learner-code execution or external AI service. |
 | Progress persistence | Separate `server/` SQLite adapter, private authenticated same-origin API, and browser sync with explicit import/conflict handling. Backup/restore and real-device pilot are still pending. |
-| Historical source | Earlier partial frontend files are preserved under `frontend/prototype/`; the existing backend remains a partial prototype and is not started or contacted by the active app. |
-| CI | [Dependency checks](https://github.com/teemulin/run/actions/workflows/dependency-checks.yml) retains the backend dependency/compile job and adds a frontend locked-install/audit, lint, formatting, typecheck, unit-test, build and browser-preview job. |
-| Safety | Do not expose the historical execution endpoint or run untrusted submissions. Structured and manual practice first; a separately reviewed and verified isolation gate is mandatory for any future free-form execution. |
+| Historical source | Earlier partial frontend files are preserved under `frontend/prototype/`. The incomplete execution backend has been retired from the checkout; its source remains in Git history. |
+| CI | [Dependency checks](https://github.com/teemulin/run/actions/workflows/dependency-checks.yml) runs locked installs, audits, frontend lint/format/typecheck/unit/build plus both browser suites, and real SQLite/private HTTP service tests on Linux and macOS. |
+| Safety | No execution endpoint is provided; do not activate the retired prototype or run untrusted submissions. Structured and manual practice first; a separately reviewed and verified isolation gate is mandatory for any future free-form execution. |
 
 ## Run the local frontend
 
@@ -66,17 +66,7 @@ cd server &&
   npm test
 ```
 
-See [private service setup and limitations](docs/SHARED_PROGRESS.md#private-service-api-foundation-not-a-deployment). Do not expose the historical backend or use an unverified reverse proxy.
-
-The historical backend dependency/source-compilation check remains separate. It does not start the server or execute requests:
-
-```bash
-cd backend &&
-  npm ci --ignore-scripts --no-audit --fund=false &&
-  npm audit --omit=dev --audit-level=low &&
-  npm audit --audit-level=high &&
-  npm run build
-```
+See [private service setup and limitations](docs/SHARED_PROGRESS.md#private-service-api-foundation-not-a-deployment). Do not use an unverified reverse proxy. For the shared browser suite, build both the frontend and server, install the pinned Chromium, then run `npm run test:shared` from `frontend/`.
 
 ## Development
 

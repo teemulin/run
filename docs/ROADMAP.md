@@ -35,12 +35,12 @@ Each milestone starts on a focused branch, has explicit acceptance criteria, and
 
 ### 0 — Honest, reproducible application foundation
 
-- Reconcile the current partial source and obsolete setup instructions. Establish the smallest runnable React/TypeScript local app and document exact commands; keep the existing backend code as a reference until its responsibilities are deliberately decided.
+- Reconcile the current partial source and obsolete setup instructions. Establish the smallest runnable React/TypeScript local app and document exact commands; retain the old execution backend temporarily as historical reference until its responsibilities are deliberately decided. It has since been retired from the active checkout.
 - Use the existing repository's supported stable, compatible toolchain; lock dependencies and verify lint, format, typecheck, unit tests and build. Add frontend Dependabot coverage when a real manifest and lock exist.
 - Keep shared engineering conventions consistent with the existing project workflow. Do not duplicate private tooling content in this public repository.
 - No unrestricted user-supplied code execution, real identities, production data or public hosting in this milestone.
 
-**Done when:** a fresh disposable checkout can install locked dependencies and start a local preview with one working lesson route. The new frontend has its own required CI job for locked install, lint, formatting, typecheck, unit tests and build, in addition to the existing backend dependency/compile job; verify both on the current head. Test actual frontend startup and lesson rendering separately from source checks. README lists only reproducible commands. The incomplete historical backend is not advertised as runnable.
+**Done when:** a fresh disposable checkout can install locked dependencies and start a local preview with one working lesson route. The frontend has a required CI job for locked install, lint, formatting, typecheck, unit tests, build and browser checks; the current private service is tested on Linux and macOS. Test actual frontend startup and lesson rendering separately from source checks. README lists only reproducible commands. The former incomplete backend and compile-only job are retired.
 
 ### 1 — First end-to-end learning loop
 
