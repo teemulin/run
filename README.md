@@ -19,8 +19,8 @@ Rún has a **local learning preview** with the ten curated TypeScript lessons. T
 
 | Area | Current status |
 | --- | --- |
-| Frontend | React, TypeScript, Vite and Tailwind CSS. Ten structured lessons, practice feedback, two independent checkpoint questions per lesson, a sequential path, prioritized review and an optional diagnostic. Single-learner local progress. No learner-code execution, authentication or external AI service. |
-| Progress persistence | Separate `server/` SQLite adapter and private authenticated same-origin API. Browser sync UI and the real-device pilot are still pending. |
+| Frontend | React, TypeScript, Vite and Tailwind CSS. Ten structured lessons, practice feedback, two independent checkpoint questions per lesson, a sequential path, prioritized review and an optional diagnostic. Browser-local preview or authenticated shared progress. No learner-code execution or external AI service. |
+| Progress persistence | Separate `server/` SQLite adapter, private authenticated same-origin API, and browser sync with explicit import/conflict handling. Backup/restore and real-device pilot are still pending. |
 | Historical source | Earlier partial frontend files are preserved under `frontend/prototype/`; the existing backend remains a partial prototype and is not started or contacted by the active app. |
 | CI | [Dependency checks](https://github.com/teemulin/run/actions/workflows/dependency-checks.yml) retains the backend dependency/compile job and adds a frontend locked-install/audit, lint, formatting, typecheck, unit-test, build and browser-preview job. |
 | Safety | Do not expose the historical execution endpoint or run untrusted submissions. Structured and manual practice first; a separately reviewed and verified isolation gate is mandatory for any future free-form execution. |
@@ -54,9 +54,9 @@ For browser tests, explicitly install the Playwright-pinned Chromium in a suitab
   npm run test:e2e
 ```
 
-Progress is stored under a versioned key in this browser, not in an account or database. Use one active tab; clearing site data or resetting progress removes your saved learning history. Practice is tracked separately from passing both checkpoint questions; this is not a formal certification of mastery. Review prioritizes missed questions, unreviewed mastered skills and then oldest correct reviews; diagnostic results guide practice without changing progress. See [learner pilot](docs/LEARNER_PILOT.md).
+In the local Vite preview, progress is stored under a versioned key in this browser, not in an account or database. Use one active tab; clearing site data or resetting progress removes your saved learning history. Practice is tracked separately from passing both checkpoint questions; this is not a formal certification of mastery. Review prioritizes missed questions, unreviewed mastered skills and then oldest correct reviews; diagnostic results guide practice without changing progress. See [learner pilot](docs/LEARNER_PILOT.md).
 
-The browser suite uses a locally built preview and desktop/mobile Chromium viewports. It does not establish real-device Safari or production behavior. See [validation evidence](docs/VALIDATION.md).
+The local browser suite uses a locally built preview and desktop/mobile Chromium viewports; the separate shared suite exercises the built service through a disposable loopback HTTPS fixture. It does not establish real-device Safari or production behavior. See [validation evidence](docs/VALIDATION.md).
 
 The new progress service and repository can be tested independently with disposable loopback HTTP and SQLite tests (no external service or learner-code execution):
 
