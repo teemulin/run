@@ -25,6 +25,14 @@ The scope is a minimal local frontend, an actual curated lesson preview and repr
 - Hosted browser suite covers incorrect and correct practice, checkpoint failure and restart, a complete three-lesson path, reload, reset confirmation, unreadable saved data, failed storage writes, focus and narrow-width overflow. Review follow-up focuses the lesson heading on entry/retry and the checkpoint heading before the updated code; a keyboard regression checks focus and forward Tab navigation at all three viewport sizes. Browser tests are required on the exact proposed head. They do not prove screen-reader announcements or actual iPhone/Safari accessibility.
 - Historical code and backend remain inactive; no new dependencies, paid integration, external learner data flow, deployment or submitted-code execution.
 
+## Milestone 1 outcome
+
+[Main CI 51757278273](https://github.com/teemulin/run/actions/runs/51757278273) on merge `4f71f1adc2fa5392aa27ef7e6b61ad2c3a7a9756` passed both jobs; 10 unit and 18 real Chromium tests passed, with zero known audit advisories at test time. Current-head Copilot review recommended approval, with the focus finding resolved.
+
+## Milestone 2 — structured/manual practice decision
+
+See [execution decision](EXECUTION_DECISION.md). The existing full-path browser test is extended to allow only local preview assets, record and block unintended HTTP and WebSocket requests, and verify completion and reloaded progress. This checks only the exercised path in Chromium, not an isolation mechanism. Neither historical backend execution nor submitted learner code is enabled.
+
 ## Remaining gates
 
-Milestone 1 exact-head hosted CI, current-head review, and post-merge main CI must pass. Real Mac/iPhone testing, retention validation, full course content and the free-form execution decision remain separate milestones.
+Milestone 2 exact-head CI, review, user merge and main CI must pass before milestone 3. Real Mac/iPhone testing, retention validation, the full course and any future separately verified free-form runner remain distinct.

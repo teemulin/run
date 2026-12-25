@@ -8,6 +8,7 @@ The first path is TypeScript, from basic reasoning toward junior-level developme
 
 - [Vision and learning principles](docs/VISION.md)
 - [Roadmap and acceptance criteria](docs/ROADMAP.md)
+- [Structured/manual practice and execution decision](docs/EXECUTION_DECISION.md)
 
 The initial MVP is one local, responsive learning path with short lessons, deterministic feedback, review, and independent skill checks. No external AI service, account system, enterprise features or public deployment is required for the first milestone.
 
@@ -20,7 +21,7 @@ Rún has a **local learning preview** with the first three curated TypeScript le
 | Frontend | React, TypeScript, Vite and Tailwind CSS. Three structured lessons, practice feedback, two independent checkpoint questions per lesson, a sequential path and single-learner local progress. No learner-code execution, authentication or external AI service. |
 | Historical source | Earlier partial frontend files are preserved under `frontend/prototype/`; the existing backend remains a partial prototype and is not started or contacted by the active app. |
 | CI | [Dependency checks](https://github.com/teemulin/run/actions/workflows/dependency-checks.yml) retains the backend dependency/compile job and adds a frontend locked-install/audit, lint, formatting, typecheck, unit-test, build and browser-preview job. |
-| Safety | Do not expose the historical execution endpoint or run untrusted submissions. A reviewed isolation decision and acceptance tests are prerequisites for any free-form execution. |
+| Safety | Do not expose the historical execution endpoint or run untrusted submissions. Structured and manual practice first; a separately reviewed and verified isolation gate is mandatory for any future free-form execution. |
 
 ## Run the local frontend
 
