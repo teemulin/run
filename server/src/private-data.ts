@@ -8,11 +8,12 @@ import {
   closeSync,
   writeFileSync,
   realpathSync,
+  rmdirSync,
 } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 
-function assertPrivate(path: string, directory: boolean) {
+export function assertPrivate(path: string, directory: boolean) {
   const stat = lstatSync(path);
   if (
     (directory ? !stat.isDirectory() : !stat.isFile() || stat.nlink !== 1) ||
@@ -71,7 +72,7 @@ export function readPassword(directory: string): string {
   }
 }
 
-export function privateDatabasePath(directory: string): string {
+export function privateDatabasePath(directory: string, create = true): string {
   assertPrivate(directory, true);
   const path = join(directory, 'progress.sqlite');
   for (const suffix of ['', '-journal', '-wal', '-shm']) {
@@ -81,6 +82,10 @@ export function privateDatabasePath(directory: string): string {
       if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
     }
   }
+  if (!create) {
+    assertPrivate(path, false);
+    return path;
+  }
   // Existing database is never truncated. SQLite later opens the private path.
   const fd = openSync(
     path,
@@ -89,4 +94,27 @@ export function privateDatabasePath(directory: string): string {
   );
   closeSync(fd);
   return path;
+}
+
+// All CLI operations that touch the progress database take this exclusive lock.
+// A crash intentionally leaves the lock behind; only the owner may remove an
+// empty stale lock after confirming that no Rún process is running.
+export class DataBusyError extends Error {}
+
+export function acquireDataLock(directory: string): () => void {
+  assertPrivate(directory, true);
+  const lock = join(directory, 'database.lock');
+  try {
+    mkdirSync(lock, { mode: 0o700 });
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'EEXIST')
+      throw new DataBusyError('Rún database is in use or the lock is stale');
+    throw error;
+  }
+  let held = true;
+  return () => {
+    if (!held) return;
+    rmdirSync(lock);
+    held = false;
+  };
 }

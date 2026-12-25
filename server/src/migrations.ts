@@ -19,6 +19,8 @@ const migrations = [
   },
 ] as const;
 
+export const CURRENT_SCHEMA_VERSION = migrations.length;
+
 // A migration and its marker commit together. Unknown versions fail closed.
 export function migrate(db: Database.Database): void {
   db.transaction(() => {
