@@ -80,7 +80,7 @@ test('two actual private-browser sessions preserve CAS, conflict, logout and res
     await expect(b.page.getByText('Working…')).toBeVisible();
     await practice(a.page);
     await expect(
-      a.page.getByText('Saved to your private server.'),
+      a.page.getByText('Saved to your private server.', { exact: true }),
     ).toBeVisible();
     await a.page
       .getByRole('button', { name: 'Start independent check' })
@@ -158,7 +158,7 @@ test('failed save keeps pending draft, reload recovers, explicit import and logo
     ).toBeVisible();
     await a.page.getByRole('button', { name: 'Retry save' }).click();
     await expect(
-      a.page.getByText('Saved to your private server.'),
+      a.page.getByText('Saved to your private server.', { exact: true }),
     ).toBeVisible();
     await expect(
       a.page.getByRole('button', { name: /Values and expressions/ }),
@@ -236,7 +236,7 @@ test('confirmed conflict replacement checks the latest revision and clears the p
     await expect(b.page.getByText('Working…')).toBeVisible();
     await practice(a.page);
     await expect(
-      a.page.getByText('Saved to your private server.'),
+      a.page.getByText('Saved to your private server.', { exact: true }),
     ).toBeVisible();
     releaseWrite?.();
     await expect(b.page.getByText(/Server revision changed/)).toBeVisible();
@@ -269,7 +269,7 @@ test('confirmed conflict replacement checks the latest revision and clears the p
       .getByRole('button', { name: 'Replace shared progress' })
       .click();
     await expect(
-      b.page.getByText('Saved to your private server.'),
+      b.page.getByText('Saved to your private server.', { exact: true }),
     ).toBeVisible();
     await expect(b.page.getByText('0 of 10 mastered')).toBeVisible();
     const response = await b.context.request.get(
@@ -445,7 +445,9 @@ test('mismatched save confirmations retain pending data and block learning', asy
     ).toBe(pending);
     await page.unroute('**/api/progress');
     await page.getByRole('button', { name: 'Retry save' }).click();
-    await expect(page.getByText('Saved to your private server.')).toBeVisible();
+    await expect(
+      page.getByText('Saved to your private server.', { exact: true }),
+    ).toBeVisible();
     await expect(
       page.getByRole('button', { name: /Values and expressions/ }),
     ).toContainText('Practiced');
