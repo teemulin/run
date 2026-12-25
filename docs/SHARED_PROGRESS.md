@@ -1,6 +1,6 @@
 # Shared progress on Mac and iPhone
 
-**Decision:** one responsive browser app, one small private server and SQLite for the personal-first version. The browser-only preview remains available unchanged until a separately reviewed sync implementation is ready. This is not a request to deploy a service or enable arbitrary learner-code execution.
+**Decision:** one responsive browser app, one small private server and SQLite for the personal-first version. The browser-only preview remains available without a backend, alongside the authenticated shared-progress mode. This is not a request to deploy a service or enable arbitrary learner-code execution.
 
 ## Structure
 
@@ -30,7 +30,7 @@ No automatic move to the AI mentor phase. The existing learner pilot still evalu
 
 ## Private service (API foundation, not a deployment)
 
-The new service uses Node's built-in HTTP and crypto APIs, with no new package dependencies. It starts only by explicit command, binds IPv4 loopback, and serves the built static frontend and a small same-origin JSON API. The frontend is still browser-local at this stage: **opening the service does not yet sync learning progress**. Learner-code execution and the historical backend are not connected.
+The new service uses Node's built-in HTTP and crypto APIs, with no new package dependencies. It starts only by explicit command, binds IPv4 loopback, and serves the built static frontend and a small same-origin JSON API. The server inserts a fixed shared-mode marker into the served index; Vite’s ordinary preview has no marker and remains browser-local with no network service requests. The shared UI requires sign-in before displaying learning progress. Learner-code execution and the historical backend are not connected.
 
 The intended deployment is a trusted **private HTTPS** reverse proxy on the same host, configured to preserve the HTTPS host and forward `X-Forwarded-Proto: https`. The app accepts exactly the configured HTTPS host and rejects mismatched origins; API requests require the `X-Run-Request: 1` header and writes require the exact Origin. There is no CORS, authentication by forwarded identity, public bind, or HTTP login mode. The local OS account and local processes are trusted, as is the terminating proxy. This is not a network sandbox. The actual Tailscale Serve host/header behavior, private access restrictions and Safari cookies must be verified on the owner's devices before use; no Funnel or public proxy.
 
@@ -62,4 +62,14 @@ The default local port is 4310. Stop with Ctrl-C. Sessions are random, in-memory
 | GET /api/progress | Authenticated revision and progress snapshot. |
 | PUT /api/progress | Authenticated, validated revision and progress; 200 on save, 409 with current snapshot on conflict. |
 
-The API uses the same compare-and-set contract for import and reset; the upcoming UI must make these actions explicit and confirmation-aware. No automated merge of learning data, silent import, or last-writer-wins behavior. Database backup/restore and the real Mac/iPhone pilot remain pending.
+The API uses the same compare-and-set contract for import and reset; the UI previews imports and asks for explicit confirmation before replacing shared progress. No automated merge of learning data, silent import, or last-writer-wins behavior. Database backup/restore and the real Mac/iPhone pilot remain pending.
+
+## Browser sync and local preview
+
+- The private origin uses the single-owner session, never saves the password in browser storage, reads the authoritative server snapshot after sign-in/reload, and automatically refreshes when a page becomes visible again if no save is pending. A manual Refresh progress button covers simultaneous open screens. The service remains the only authoritative shared progress store.
+- One revision-checked save is in flight at a time. Learning controls are paused while saving or resolving an unsuccessful save. A successful response is validation-checked before the app reports saved progress. A conflict shows both server and pending progress totals and requires a deliberate discard or confirmed replacement, using the latest reported revision. No silent merge or overwrite.
+- A failed save retains the intended snapshot and original revision in memory and, where available, this tab's sessionStorage for reload recovery. No draft is resent automatically on startup. If storage is unavailable, the UI warns to keep the tab open; the browser's unload warning is best-effort, and closing a tab may lose an unsaved change. This is not offline learning or a background synchronization engine. A failed refresh pauses new learning until the private connection returns.
+- Local preview can **Export progress** as a JSON file (learner data: keep it private, not in Git). Import explicitly previews the selected progress and server progress, then confirms replacing it using CAS. If the private origin already has old browser-local progress, it can also be selected. Different origins cannot read each other's localStorage, so export and import is the supported transfer. No local progress is erased automatically.
+- Shared reset always confirms and uses the current revision; a stale zero-progress browser cannot silently reset a newer server snapshot. Logout revokes the session and removes shared learning content from the screen; resolve or explicitly discard any pending change first.
+
+CI exercises built frontend login, saving, two separate browser contexts, actual SQLite conflict, explicit discard, reset, interrupted save and recovery, validated import, secure cookie attributes and logout through a disposable loopback TLS proxy. Chromium viewports are 1280, 390 and 320 px. Only the test contexts accept their ephemeral self-signed certificate and restrict requests to the fixture origin. Production requires the trusted private HTTPS setup; transiting a real Tailscale network and iPhone Safari behavior still need the device pilot.

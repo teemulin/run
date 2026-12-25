@@ -17,7 +17,8 @@
     "test": "vitest run",
     "test:e2e": "playwright test",
     "qa": "npm run lint && npm run lint:storage && npm run format:check && npm run typecheck && npm test && npm run build",
-    "lint:storage": "cd .. && ./frontend/node_modules/.bin/eslint --config frontend/eslint.config.mjs shared server/src"
+    "lint:storage": "cd .. && ./frontend/node_modules/.bin/eslint --config frontend/eslint.config.mjs shared server/src",
+    "test:shared": "playwright test --config playwright.shared.config.ts"
   },
   "dependencies": {
     "react": "19.3.1",

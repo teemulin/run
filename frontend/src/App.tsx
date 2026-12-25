@@ -14,6 +14,7 @@ import {
   saveProgress,
 } from './progress';
 import type { Progress } from './progress';
+import type { ReactNode } from 'react';
 
 function LessonPanel({
   lesson,
@@ -106,6 +107,64 @@ export function App() {
   const [initial] = useState(loadProgress);
   const [progress, setProgress] = useState(initial.progress);
   const [storageStatus, setStorageStatus] = useState(initial.status);
+  function updateProgress(next: Progress, reset = false) {
+    setProgress(next);
+    if (storageStatus !== 'invalid' || reset)
+      setStorageStatus(saveProgress(next));
+  }
+  return (
+    <LearningApp
+      progress={progress}
+      updateProgress={updateProgress}
+      storageMessage={
+        storageStatus === 'ok'
+          ? 'Progress stays in this browser.'
+          : storageStatus === 'invalid'
+            ? 'Saved progress could not be read. Practice in this session or reset to replace the saved data.'
+            : 'Browser storage is unavailable. Progress may be lost on reload.'
+      }
+      extraSettings={
+        <button
+          type="button"
+          className="secondary-button"
+          disabled={storageStatus === 'invalid'}
+          onClick={() => exportProgress(progress)}
+        >
+          Export progress
+        </button>
+      }
+    />
+  );
+}
+
+function exportProgress(progress: Progress) {
+  const url = URL.createObjectURL(
+    new Blob([JSON.stringify(progress, null, 2)], { type: 'application/json' }),
+  );
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = 'run-progress.json';
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+export function LearningApp({
+  progress,
+  updateProgress,
+  storageMessage,
+  shared = false,
+  blocked = false,
+  controls,
+  extraSettings,
+}: {
+  progress: Progress;
+  updateProgress: (next: Progress, reset?: boolean) => void;
+  storageMessage: string;
+  shared?: boolean;
+  blocked?: boolean;
+  controls?: ReactNode;
+  extraSettings?: ReactNode;
+}) {
   const [active, setActive] = useState<string | null>(null);
   const [study, setStudy] = useState<StudyMode | null>(null);
   const [session, setSession] = useState(0);
@@ -114,13 +173,6 @@ export function App() {
   const activeLesson = lessons.find((lesson) => lesson.id === active);
   const allMastered = progress.mastered.length === lessons.length;
 
-  function updateProgress(next: Progress, reset = false) {
-    setProgress(next);
-    // Preserve malformed or newer saved data until the learner explicitly resets it.
-    if (storageStatus !== 'invalid' || reset)
-      setStorageStatus(saveProgress(next));
-  }
-
   function goToPath() {
     setActive(null);
     setStudy(null);
@@ -128,7 +180,14 @@ export function App() {
   }
 
   function reset() {
-    if (!window.confirm('Reset all Rún progress on this browser?')) return;
+    if (
+      !window.confirm(
+        shared
+          ? 'Reset shared Rún progress on all devices?'
+          : 'Reset all Rún progress on this browser?',
+      )
+    )
+      return;
     updateProgress(emptyProgress(), true);
     goToPath();
     setSession((previous) => previous + 1);
@@ -151,120 +210,129 @@ export function App() {
               Rún<span className="brand-tag">Learn to code</span>
             </span>
           </a>
-          <span className="preview-badge">Learning preview</span>
+          <span className="preview-badge">
+            {shared ? 'Shared progress' : 'Learning preview'}
+          </span>
         </div>
       </header>
       <main className="lesson-layout mx-auto max-w-5xl px-5 py-9 sm:px-8 sm:py-14">
-        <section id="path" className="path-card" aria-labelledby="path-title">
-          <div className="path-heading">
-            <div>
-              <p className="eyebrow">Your learning path</p>
-              <h2 id="path-title" ref={pathTitle} tabIndex={-1}>
-                TypeScript foundations
-              </h2>
+        {controls}
+        <fieldset className="learning-controls" disabled={blocked}>
+          <legend className="sr-only">Learning path controls</legend>
+          <section id="path" className="path-card" aria-labelledby="path-title">
+            <div className="path-heading">
+              <div>
+                <p className="eyebrow">Your learning path</p>
+                <h2 id="path-title" ref={pathTitle} tabIndex={-1}>
+                  TypeScript foundations
+                </h2>
+              </div>
+              <p className="path-count">
+                {progress.mastered.length} of {lessons.length} mastered
+              </p>
             </div>
-            <p className="path-count">
-              {progress.mastered.length} of {lessons.length} mastered
-            </p>
-          </div>
-          <ol className="path-list">
-            {lessons.map((lesson, index) => {
-              const unlocked = isUnlocked(progress, lesson.id);
-              const status = progress.mastered.includes(lesson.id)
-                ? 'Mastered'
-                : progress.practiced.includes(lesson.id)
-                  ? 'Practiced'
-                  : unlocked
-                    ? 'Ready'
-                    : 'Locked';
-              return (
-                <li key={lesson.id}>
-                  <button
-                    className="path-button"
-                    type="button"
-                    disabled={!unlocked}
-                    aria-current={active === lesson.id ? 'step' : undefined}
-                    onClick={() => {
-                      setStudy(null);
-                      setActive(lesson.id);
-                      setSession((previous) => previous + 1);
-                    }}
-                  >
-                    <span className="path-number">{index + 1}</span>
-                    <span className="path-label">
-                      <strong>{lesson.title}</strong>
-                      <span>{status}</span>
-                    </span>
-                  </button>
-                </li>
-              );
-            })}
-          </ol>
-          {allMastered && (
-            <p className="path-complete">
-              All {lessons.length} introductory lessons mastered. Revisit any
-              lesson to practice.
-            </p>
-          )}
-          <div className="path-settings">
-            <p className="storage-message" aria-live="polite">
-              {storageStatus === 'ok'
-                ? 'Progress stays in this browser.'
-                : storageStatus === 'invalid'
-                  ? 'Saved progress could not be read. Practice in this session or reset to replace the saved data.'
-                  : 'Browser storage is unavailable. Progress may be lost on reload.'}
-            </p>
-            <button type="button" className="secondary-button" onClick={reset}>
-              Reset progress
-            </button>
-          </div>
-        </section>
-        {study ? (
-          <StudyPanel
-            key={session}
-            mode={study}
-            progress={progress}
-            onReview={(id, correct) =>
-              updateProgress(recordReview(progress, id, correct))
-            }
-            onReturn={goToPath}
-          />
-        ) : activeLesson ? (
-          <LessonPanel
-            key={`${activeLesson.id}-${session}`}
-            lesson={activeLesson}
-            number={lessons.indexOf(activeLesson) + 1}
-            onPracticed={() =>
-              updateProgress(markPracticed(progress, activeLesson.id))
-            }
-            onMastered={() =>
-              updateProgress(markMastered(progress, activeLesson.id))
-            }
-            onReturn={goToPath}
-          />
-        ) : (
-          <>
-            <StudyMenu
+            <ol className="path-list">
+              {lessons.map((lesson, index) => {
+                const unlocked = isUnlocked(progress, lesson.id);
+                const status = progress.mastered.includes(lesson.id)
+                  ? 'Mastered'
+                  : progress.practiced.includes(lesson.id)
+                    ? 'Practiced'
+                    : unlocked
+                      ? 'Ready'
+                      : 'Locked';
+                return (
+                  <li key={lesson.id}>
+                    <button
+                      className="path-button"
+                      type="button"
+                      disabled={!unlocked}
+                      aria-current={active === lesson.id ? 'step' : undefined}
+                      onClick={() => {
+                        setStudy(null);
+                        setActive(lesson.id);
+                        setSession((previous) => previous + 1);
+                      }}
+                    >
+                      <span className="path-number">{index + 1}</span>
+                      <span className="path-label">
+                        <strong>{lesson.title}</strong>
+                        <span>{status}</span>
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ol>
+            {allMastered && (
+              <p className="path-complete">
+                All {lessons.length} introductory lessons mastered. Revisit any
+                lesson to practice.
+              </p>
+            )}
+            <div className="path-settings">
+              <p className="storage-message" aria-live="polite">
+                {storageMessage}
+              </p>
+              <button
+                type="button"
+                className="secondary-button"
+                onClick={reset}
+              >
+                Reset progress
+              </button>
+              {extraSettings}
+            </div>
+          </section>
+          {study ? (
+            <StudyPanel
+              key={session}
+              mode={study}
               progress={progress}
-              onStart={(mode) => {
-                setActive(null);
-                setStudy(mode);
-                setSession((previous) => previous + 1);
-              }}
+              onReview={(id, correct) =>
+                updateProgress(recordReview(progress, id, correct))
+              }
+              onReturn={goToPath}
             />
-            <section className="path-intro">
-              <h1>Small steps. Real understanding.</h1>
-              <p className="objective">
-                Choose an available lesson, practice with feedback, then prove
-                what you know on two new examples.
-              </p>
-              <p>
-                These curated examples are read and reviewed, never executed. No
-                account or external service is needed.
-              </p>
-            </section>
-          </>
-        )}
+          ) : activeLesson ? (
+            <LessonPanel
+              key={`${activeLesson.id}-${session}`}
+              lesson={activeLesson}
+              number={lessons.indexOf(activeLesson) + 1}
+              onPracticed={() =>
+                updateProgress(markPracticed(progress, activeLesson.id))
+              }
+              onMastered={() =>
+                updateProgress(markMastered(progress, activeLesson.id))
+              }
+              onReturn={goToPath}
+            />
+          ) : (
+            <>
+              <StudyMenu
+                progress={progress}
+                onStart={(mode) => {
+                  setActive(null);
+                  setStudy(mode);
+                  setSession((previous) => previous + 1);
+                }}
+              />
+              <section className="path-intro">
+                <h1>Small steps. Real understanding.</h1>
+                <p className="objective">
+                  Choose an available lesson, practice with feedback, then prove
+                  what you know on two new examples.
+                </p>
+                <p>
+                  These curated examples are read and reviewed, never executed.{' '}
+                  {shared
+                    ? 'Progress is saved to your private server.'
+                    : 'No account or external service is needed.'}
+                </p>
+              </section>
+            </>
+          )}
+        </fieldset>
         <footer className="lesson-footer">
           Understand the code. Then make it work.
         </footer>
