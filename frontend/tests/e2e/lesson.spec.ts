@@ -171,6 +171,42 @@ test('continues in memory and warns if storage writes fail', async ({
   await expect(lessonButton(page, second)).toBeDisabled();
 });
 
+test('focus moves to lesson content before the answer controls', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await lessonButton(page, first).click();
+  const heading = page.getByRole('heading', { name: first });
+  const code = page.locator('pre[aria-label="TypeScript example"]');
+  await expect(heading).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(code).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(
+    page.getByRole('radio', { name: '15', exact: true }),
+  ).toBeFocused();
+  await answer(page, '15');
+  await page.getByRole('button', { name: 'Try again' }).click();
+  await expect(heading).toBeFocused();
+  await answer(page, '36');
+  await page.getByRole('button', { name: 'Start independent check' }).click();
+  await expect(
+    page.getByRole('heading', { name: 'Independent check 1 of 2' }),
+  ).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(code).toBeFocused();
+  await answer(page, '27');
+  await page.getByRole('button', { name: 'Next question' }).click();
+  await expect(
+    page.getByRole('heading', { name: 'Independent check 2 of 2' }),
+  ).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(code).toBeFocused();
+  await answer(page, 'The proposal already meets the requirement.');
+  await page.getByRole('button', { name: 'Back to practice' }).click();
+  await expect(heading).toBeFocused();
+});
+
 test('footer text has normal-text contrast against the page', async ({
   page,
 }) => {

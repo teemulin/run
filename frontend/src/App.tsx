@@ -22,7 +22,6 @@ function ExerciseCard({
   exercise,
   checkpoint,
   finalCheckpoint,
-  focusOnMount,
   onCorrect,
   onRetry,
   onContinue,
@@ -30,18 +29,12 @@ function ExerciseCard({
   exercise: Exercise;
   checkpoint: boolean;
   finalCheckpoint: boolean;
-  focusOnMount: boolean;
   onCorrect: () => void;
   onRetry: () => void;
   onContinue: () => void;
 }) {
   const [selected, setSelected] = useState('');
   const [result, setResult] = useState<AnswerResult | null>(null);
-  const title = useRef<HTMLHeadingElement>(null);
-
-  useEffect(() => {
-    if (focusOnMount) title.current?.focus();
-  }, [focusOnMount]);
 
   return (
     <section className="practice-card" aria-labelledby="practice-title">
@@ -49,9 +42,7 @@ function ExerciseCard({
         {checkpoint ? 'Independent check' : 'Practice'} ·{' '}
         {kindLabels[exercise.kind]}
       </p>
-      <h2 id="practice-title" tabIndex={-1} ref={title}>
-        {exercise.prompt}
-      </h2>
+      <h2 id="practice-title">{exercise.prompt}</h2>
       <form
         onSubmit={(event) => {
           event.preventDefault();
@@ -144,14 +135,12 @@ function ExerciseCard({
 function LessonPanel({
   lesson,
   number,
-  focusOnMount,
   onPracticed,
   onMastered,
   onReturn,
 }: {
   lesson: Lesson;
   number: number;
-  focusOnMount: boolean;
   onPracticed: () => void;
   onMastered: () => void;
   onReturn: () => void;
@@ -164,6 +153,14 @@ function LessonPanel({
       ? lesson.practice
       : lesson.checkpoints[checkpointIndex]!;
   const finalCheckpoint = checkpointIndex === lesson.checkpoints.length - 1;
+  const lessonTitle = useRef<HTMLHeadingElement>(null);
+  const checkpointTitle = useRef<HTMLHeadingElement>(null);
+
+  useEffect(() => {
+    // Start before the example so forward navigation includes the code.
+    if (checkpointIndex === null) lessonTitle.current?.focus();
+    else checkpointTitle.current?.focus();
+  }, [checkpointIndex, retry]);
 
   return (
     <>
@@ -171,14 +168,16 @@ function LessonPanel({
         <p className="eyebrow">
           TypeScript · Foundations · {String(number).padStart(2, '0')}
         </p>
-        <h1 id="lesson-title">{lesson.title}</h1>
+        <h1 id="lesson-title" ref={lessonTitle} tabIndex={-1}>
+          {lesson.title}
+        </h1>
         <p className="objective">{lesson.objective}</p>
         <div className="lesson-note">
-          <span className="note-label">
+          <h2 className="note-label" ref={checkpointTitle} tabIndex={-1}>
             {checkpoint
               ? `Independent check ${checkpointIndex + 1} of ${lesson.checkpoints.length}`
               : 'The idea'}
-          </span>
+          </h2>
           <p>
             {checkpoint
               ? 'Use what you learned on a new example. No hints are shown during this check.'
@@ -200,7 +199,6 @@ function LessonPanel({
         exercise={exercise}
         checkpoint={checkpoint}
         finalCheckpoint={finalCheckpoint}
-        focusOnMount={focusOnMount || checkpoint || retry > 0}
         onCorrect={() => {
           if (!checkpoint) onPracticed();
           else if (finalCheckpoint) onMastered();
@@ -340,7 +338,6 @@ export function App() {
             key={`${activeLesson.id}-${session}`}
             lesson={activeLesson}
             number={lessons.indexOf(activeLesson) + 1}
-            focusOnMount={true}
             onPracticed={() =>
               updateProgress(markPracticed(progress, activeLesson.id))
             }
