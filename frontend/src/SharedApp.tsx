@@ -29,6 +29,7 @@ export function SharedApp() {
   const [busy, setBusy] = useState(false);
   const [connectionLost, setConnectionLost] = useState(false);
   const busyRef = useRef(false);
+  const importGeneration = useRef(0);
   const syncTitle = useRef<HTMLHeadingElement>(null);
   const loginTitle = useRef<HTMLHeadingElement>(null);
   const [message, setMessage] = useState('');
@@ -86,6 +87,8 @@ export function SharedApp() {
   function begin() {
     if (busyRef.current) return false;
     busyRef.current = true;
+    // Any new service operation invalidates an unfinished file selection.
+    importGeneration.current += 1;
     setBusy(true);
     return true;
   }
@@ -232,6 +235,7 @@ export function SharedApp() {
   }
 
   async function readImport(file: File | undefined) {
+    const generation = ++importGeneration.current;
     if (!file || blocked) return;
     setImportCandidate(null);
     if (file.size > 16 * 1024) {
@@ -240,6 +244,7 @@ export function SharedApp() {
     }
     try {
       const progress = parseProgress(await file.text());
+      if (importGeneration.current !== generation) return;
       if (!progress) {
         setMessage('Invalid or unsupported Rún progress file.');
         return;
@@ -247,7 +252,8 @@ export function SharedApp() {
       setImportCandidate(progress);
       setMessage('');
     } catch {
-      setMessage('Could not read the progress file.');
+      if (importGeneration.current === generation)
+        setMessage('Could not read the progress file.');
     }
   }
 
@@ -373,7 +379,7 @@ export function SharedApp() {
               className="secondary-button"
               type="button"
               disabled={busy}
-              onClick={() => void save(pending)}
+              onClick={() => void save(pending, true)}
             >
               Retry save
             </button>
@@ -437,7 +443,10 @@ export function SharedApp() {
             type="button"
             disabled={blocked}
             className="secondary-button"
-            onClick={() => setImportCandidate(local.progress)}
+            onClick={() => {
+              importGeneration.current += 1;
+              setImportCandidate(local.progress);
+            }}
           >
             Select this browser’s local progress
           </button>
@@ -483,7 +492,10 @@ export function SharedApp() {
             <button
               type="button"
               className="secondary-button"
-              onClick={() => setImportCandidate(null)}
+              onClick={() => {
+                importGeneration.current += 1;
+                setImportCandidate(null);
+              }}
             >
               Cancel import
             </button>

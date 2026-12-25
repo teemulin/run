@@ -1,8 +1,10 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { emptyProgress } from './progress';
+import { LESSON_IDS } from '../../shared/lesson-ids';
 import {
   equalProgress,
   parseSnapshot,
+  putProgress,
   readDraft,
   storeDraft,
 } from './shared-progress';
@@ -56,4 +58,42 @@ describe('shared progress validation and tab recovery', () => {
       storeDraft({ revision: 0, progress: emptyProgress() }, unavailable),
     ).toBe(false);
   });
+});
+
+it('rejects a successful response with the wrong revision or mismatched progress', async () => {
+  const draft = { revision: 3, progress: emptyProgress() };
+  const incorrect = [
+    { revision: 5, progress: emptyProgress() },
+    {
+      revision: 4,
+      progress: { version: 1, practiced: [LESSON_IDS[0]], mastered: [] },
+    },
+  ];
+  try {
+    for (const response of incorrect) {
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(
+          async () => new Response(JSON.stringify(response), { status: 200 }),
+        ),
+      );
+      await expect(putProgress(draft)).rejects.toThrow();
+    }
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(
+        async () =>
+          new Response(
+            JSON.stringify({ revision: 4, progress: emptyProgress() }),
+            { status: 200 },
+          ),
+      ),
+    );
+    await expect(putProgress(draft)).resolves.toEqual({
+      kind: 'saved',
+      snapshot: { revision: 4, progress: emptyProgress() },
+    });
+  } finally {
+    vi.unstubAllGlobals();
+  }
 });
