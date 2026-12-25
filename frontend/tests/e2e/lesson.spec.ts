@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
+import { readFile } from 'node:fs/promises';
 
 const first = 'Values and expressions';
 const second = 'Conditions and boolean logic';
@@ -448,4 +449,29 @@ test('footer text has normal-text contrast against the page', async ({
     );
   });
   expect(contrast).toBeGreaterThanOrEqual(4.5);
+});
+
+test('exports browser-local progress without sending it to a service', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await lessonButton(page, first).click();
+  await answer(page, '36');
+  const downloadPromise = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Export progress' }).click();
+  const download = await downloadPromise;
+  expect(download.suggestedFilename()).toBe('run-progress.json');
+  const filepath = await download.path();
+  expect(filepath).not.toBeNull();
+  if (!filepath) throw new Error('Missing export');
+  const doc = JSON.parse(await readFile(filepath, 'utf8')) as {
+    version: number;
+    practiced: unknown[];
+    mastered: unknown[];
+  };
+  expect(doc.version).toBe(1);
+  expect(doc.practiced).toHaveLength(1);
+  expect(doc.mastered).toEqual([]);
+  await page.reload();
+  await expect(lessonButton(page, first)).toContainText('Practiced');
 });

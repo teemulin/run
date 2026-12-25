@@ -78,6 +78,13 @@ jobs:
       - name: Exercise the built lesson in desktop and mobile viewports
         run: npm run test:e2e
 
+      - name: Install locked private service for shared browser checks
+        working-directory: server
+        run: npm ci --strict-peer-deps --ignore-scripts --no-audit --fund=false && npm run build
+
+      - name: Exercise authenticated progress through disposable loopback HTTPS
+        run: npm run test:shared
+
   progress-storage:
     name: Progress storage (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
