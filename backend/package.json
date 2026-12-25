@@ -23,7 +23,7 @@
     "@types/node": "^26.6.12",
     "@types/express": "^5.0.6",
     "@types/pg": "^8.10.0",
-    "typescript": "^5.0.0",
+    "typescript": "^7.1.2",
     "tsx": "^4.23.16"
   }
 }
