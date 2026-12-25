@@ -43,6 +43,16 @@ The first three lesson IDs, questions and answer IDs are unchanged. Seven author
 
 Version 1 local practice/mastery remains a sequential prefix; a former completed three-lesson path now unlocks lesson four. Unit and browser regressions use the actual previous IDs and verify reload after advancing. The full-path browser regression covers all ten lessons and blocks unexpected HTTP/WebSocket requests. Local Node 26.15.1 QA passed (lint, formatting, strict typecheck, 11 unit tests, production build); 21 browser tests discovered. Hosted current-head CI and actual browser checks, then review, must pass before merge.
 
+## Milestone 3A outcome
+
+[Main CI 51764964601](https://github.com/teemulin/run/actions/runs/51764964601) on merge `b4345c176faafd6eba33356005df0151e2950c94` passed both jobs: 11 unit tests, 21 real Chromium checks, audits zero known vulnerabilities at test time. Current-head Copilot recommended approval with no open findings.
+
+## Milestone 3B — review and optional diagnostic
+
+Ten fresh review examples cover all lesson topics, plus five distinct diagnostic examples. The queue is current-result-based, not an optimized spaced repetition system: missed reviews first, then mastered-but-unreviewed skills, then previously correct reviews in oldest-first order. An answer updates only that skill's latest review record; diagnostic results are session-only recommendations and never unlock lessons, change mastery, or write progress. The optional `reviews` array in version 1 progress is validated against mastered IDs, with explicit reset for invalid/unknown saved data; older progress without reviews remains valid. Reset clears progress and reviews together.
+
+Browser tests cover review priority after a wrong answer, correct review, reload, reset, and a mixed diagnostic result that recommends a topic without changing prior saved progress. The local-only network guard covers the new flows as well. Local Node 26.15.1 QA passed lint, format, strict typecheck, 17 unit tests and production build; 27 browser tests discovered. Hosted exact-head CI must pass before merge. These are mechanics checks, not demonstrated human learning.
+
 ## Remaining gates
 
-Milestone 3B adds a review queue and optional diagnostic, then a real learner pilot is needed to evaluate usability, comprehension and retention. Automated success demonstrates the exercise flow, not actual mastery or retention. Real Mac/iPhone testing and any future separately verified free-form runner remain distinct.
+Milestone 3B review and main CI followed by the [learner pilot](LEARNER_PILOT.md) are required to evaluate usability, comprehension and retention. Real Mac/iPhone testing and any future separately verified free-form runner remain distinct. Do not start milestone 4 or paid AI integration automatically.
