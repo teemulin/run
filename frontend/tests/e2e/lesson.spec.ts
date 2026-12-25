@@ -20,6 +20,41 @@ async function noOverflow(page: Page) {
   ).toBe(true);
 }
 
+async function monitorLocalPreview(page: Page, baseURL: string | undefined) {
+  if (!baseURL) throw new Error('Expected the local preview URL');
+  const origin = new URL(baseURL).origin;
+  const unexpected: string[] = [];
+  let staticRequests = 0;
+  // Allow the built preview assets, but record and block other HTTP traffic.
+  await page.route('**/*', async (route) => {
+    const request = route.request();
+    const url = new URL(request.url());
+    const type = request.resourceType();
+    const staticPreview =
+      url.origin === origin &&
+      request.method() === 'GET' &&
+      ((url.pathname === '/' && type === 'document') ||
+        (url.pathname.startsWith('/assets/') &&
+          ['script', 'stylesheet', 'font', 'image'].includes(type)) ||
+        (url.pathname === '/favicon.ico' && type === 'image'));
+    if (staticPreview) {
+      staticRequests += 1;
+      await route.continue();
+    } else {
+      unexpected.push(`${request.method()} ${request.url()}`);
+      await route.abort();
+    }
+  });
+  await page.routeWebSocket('**/*', (socket) => {
+    unexpected.push(`WebSocket ${socket.url()}`);
+    socket.close();
+  });
+  return () => {
+    expect(staticRequests).toBeGreaterThan(0);
+    expect(unexpected).toEqual([]);
+  };
+}
+
 test('practice and independent mastery differ, with retry, reload and reset', async ({
   page,
 }) => {
@@ -98,34 +133,7 @@ test('completes all ten lessons locally and can revisit mastered lessons', async
   page,
   baseURL,
 }) => {
-  if (!baseURL) throw new Error('Expected the local preview URL');
-  const origin = new URL(baseURL).origin;
-  const unexpected: string[] = [];
-  let staticRequests = 0;
-  // Allow the built preview assets, but record and block other HTTP traffic.
-  await page.route('**/*', async (route) => {
-    const request = route.request();
-    const url = new URL(request.url());
-    const type = request.resourceType();
-    const staticPreview =
-      url.origin === origin &&
-      request.method() === 'GET' &&
-      ((url.pathname === '/' && type === 'document') ||
-        (url.pathname.startsWith('/assets/') &&
-          ['script', 'stylesheet', 'font', 'image'].includes(type)) ||
-        (url.pathname === '/favicon.ico' && type === 'image'));
-    if (staticPreview) {
-      staticRequests += 1;
-      await route.continue();
-    } else {
-      unexpected.push(`${request.method()} ${request.url()}`);
-      await route.abort();
-    }
-  });
-  await page.routeWebSocket('**/*', (socket) => {
-    unexpected.push(`WebSocket ${socket.url()}`);
-    socket.close();
-  });
+  const assertLocal = await monitorLocalPreview(page, baseURL);
   await page.goto('/');
   for (const [title, practice, checkOne, checkTwo] of [
     [first, '36', '27', 'Replace + with *; the total should be 30.'],
@@ -190,8 +198,7 @@ test('completes all ten lessons locally and can revisit mastered lessons', async
   await answer(page, '15');
   await expect(lessonButton(page, first)).toContainText('Mastered');
   await expect(page.getByText('10 of 10 mastered')).toBeVisible();
-  expect(staticRequests).toBeGreaterThan(0);
-  expect(unexpected).toEqual([]);
+  assertLocal();
 });
 
 test('restores legacy three-lesson progress and unlocks the expanded path', async ({
@@ -306,6 +313,110 @@ test('focus moves to lesson content before the answer controls', async ({
   await answer(page, 'The proposal already meets the requirement.');
   await page.getByRole('button', { name: 'Back to practice' }).click();
   await expect(heading).toBeFocused();
+});
+
+test('review queue prioritizes a missed skill without changing mastery and persists across reload', async ({
+  page,
+  baseURL,
+}) => {
+  const assertLocal = await monitorLocalPreview(page, baseURL);
+  await page.goto('/');
+  await expect(
+    page.getByText('Master your first lesson to unlock review.'),
+  ).toBeVisible();
+  await page.evaluate(() => {
+    const ids = ['values-and-expressions', 'conditions-and-boolean-logic'];
+    localStorage.setItem(
+      'run:progress',
+      JSON.stringify({ version: 1, practiced: ids, mastered: ids }),
+    );
+  });
+  await page.reload();
+  await expect(
+    page.getByText('Recommended: Values and expressions · New review'),
+  ).toBeVisible();
+  await page.getByRole('button', { name: 'Start recommended review' }).click();
+  await expect(page.getByRole('heading', { name: first })).toBeFocused();
+  await answer(page, '20');
+  await expect(page.getByRole('status')).toContainText('Not quite yet');
+  await page.getByRole('button', { name: 'Return to review queue' }).click();
+  await expect(
+    page.getByText('Recommended: Values and expressions · Needs review'),
+  ).toBeVisible();
+  await expect(page.getByText('2 of 10 mastered')).toBeVisible();
+  await page.reload();
+  await expect(
+    page.getByText('Recommended: Values and expressions · Needs review'),
+  ).toBeVisible();
+  await page.getByRole('button', { name: 'Start recommended review' }).click();
+  await answer(page, '22');
+  await page.getByRole('button', { name: 'Return to review queue' }).click();
+  await expect(
+    page.getByText('Recommended: Conditions and boolean logic · New review'),
+  ).toBeVisible();
+  await page.getByText('All mastered skills (2)').click();
+  await expect(
+    page.getByRole('button', {
+      name: 'Review Values and expressions Reviewed',
+    }),
+  ).toBeVisible();
+  await expect(page.getByText('2 of 10 mastered')).toBeVisible();
+  await noOverflow(page);
+  page.once('dialog', (dialog) => dialog.accept());
+  await page.getByRole('button', { name: 'Reset progress' }).click();
+  await page.reload();
+  await expect(
+    page.getByText('Master your first lesson to unlock review.'),
+  ).toBeVisible();
+  await expect(page.getByText('0 of 10 mastered')).toBeVisible();
+  assertLocal();
+});
+
+test('optional diagnostic recommends practice without unlocking or changing stored mastery', async ({
+  page,
+  baseURL,
+}) => {
+  const assertLocal = await monitorLocalPreview(page, baseURL);
+  await page.goto('/');
+  await page.evaluate(() => {
+    const ids = ['values-and-expressions'];
+    localStorage.setItem(
+      'run:progress',
+      JSON.stringify({ version: 1, practiced: ids, mastered: ids }),
+    );
+  });
+  await page.reload();
+  const prior = await page.evaluate(() => localStorage.getItem('run:progress'));
+  await page.getByRole('button', { name: 'Start diagnostic' }).click();
+  await expect(page.getByText('Diagnostic 1 of 5')).toBeVisible();
+  await answer(page, '10');
+  await page.getByRole('button', { name: 'Next question' }).click();
+  await answer(page, '-3');
+  await page.getByRole('button', { name: 'Next question' }).click();
+  await answer(page, 'let enabled: boolean = false;');
+  await page.getByRole('button', { name: 'Next question' }).click();
+  await answer(page, 'Keep it; the typeof guard narrows the union.');
+  await page.getByRole('button', { name: 'Next question' }).click();
+  await answer(page, '-1, 0, 10 and 11');
+  await page.getByRole('button', { name: 'See diagnostic result' }).click();
+  await expect(
+    page.getByRole('heading', { name: 'Diagnostic result' }),
+  ).toBeFocused();
+  await expect(page.getByText('4 of 5 correct')).toBeVisible();
+  await expect(
+    page.getByText('Recommended next lesson: Values and expressions'),
+  ).toBeVisible();
+  await expect(page.getByText('1 of 10 mastered')).toBeVisible();
+  await expect(lessonButton(page, third)).toBeDisabled();
+  expect(await page.evaluate(() => localStorage.getItem('run:progress'))).toBe(
+    prior,
+  );
+  await noOverflow(page);
+  await page.getByRole('button', { name: 'Return to path' }).click();
+  await expect(
+    page.getByRole('heading', { name: 'TypeScript foundations' }),
+  ).toBeFocused();
+  assertLocal();
 });
 
 test('footer text has normal-text contrast against the page', async ({
