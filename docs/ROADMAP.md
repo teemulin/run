@@ -40,7 +40,7 @@ Each milestone starts on a focused branch, has explicit acceptance criteria, and
 - Keep shared engineering conventions consistent with the existing project workflow. Do not duplicate private tooling content in this public repository.
 - No unrestricted user-supplied code execution, real identities, production data or public hosting in this milestone.
 
-**Done when:** a fresh disposable checkout can install locked dependencies, start a local preview with one working lesson route, and pass CI. README lists only reproducible commands. The incomplete historical backend is not advertised as runnable.
+**Done when:** a fresh disposable checkout can install locked dependencies and start a local preview with one working lesson route. The new frontend has its own required CI job for locked install, lint, formatting, typecheck, unit tests and build, in addition to the existing backend dependency/compile job; verify both on the current head. Test actual frontend startup and lesson rendering separately from source checks. README lists only reproducible commands. The incomplete historical backend is not advertised as runnable.
 
 ### 1 — First end-to-end learning loop
 
@@ -51,14 +51,14 @@ Each milestone starts on a focused branch, has explicit acceptance criteria, and
 
 **Done when:** a learner can complete a lesson, fail and retry, pass its independent check, reload the app and see correct progress; accessibility and mobile layout basics are checked. Test with the real UI, not only fixtures.
 
-### 2 — Safe free-form coding and verification
+### 2 — Free-form coding safety decision and verification
 
 - Decide and document the execution trust boundary before implementing the runner. Learner code is untrusted; it must not access application credentials, private data, host resources or other users' state.
 - Require an independently reviewed isolation design, explicit resource limits, cancellation/timeout, safe output handling and deterministic tests. Keep evaluation results separate from application trust and do not claim a sandbox simply because syntax is filtered.
-- Do not expose user-submitted code execution until the safety and behavior checks have passed. If the isolation cannot be verified, keep coding tasks in structured or manual practice mode.
-- Add write/debug/review exercises and an editor only after the gate is satisfied. Keep preview feedback and independent mastery distinct.
+- Gate **only execution of learner-supplied code**, not code reading, curated debugging and review, test reasoning, or manually assessed writing. Those structured/manual exercise types can be used from milestone 1 onward. No execution endpoint is exposed unless the safety gate passes.
+- If a verified runner is available, add free-form coding with reproducible feedback. Otherwise keep execution disabled, use structured or manual practice and record the deferred runner decision. A text editor for manual practice is not an execution environment. Keep preview feedback and independent mastery distinct.
 
-**Done when:** reviewed safety boundaries and expected failures are independently tested in an isolated disposable environment, and normal correct/incorrect solutions get reproducible feedback. No external deployment in this milestone.
+**Done when:** one of two explicit paths is accepted: (A) reviewed isolation and expected failures are independently tested in a disposable environment, and normal correct/incorrect solutions get reproducible feedback; or (B) execution remains disabled, the decision and follow-up are documented, and structured/manual practice is verified to support the initial path. Either path permits moving to milestone 3; only path A permits running learner code. No external deployment in this milestone.
 
 ### 3 — Complete the initial TypeScript path
 

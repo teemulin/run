@@ -29,11 +29,11 @@ Historical exercise-engine documents describe the earlier intended prototype and
 Use the version in [.nvmrc](.nvmrc) and run the existing dependency and source-compilation workflow locally:
 
 ```bash
-cd backend
-npm ci --ignore-scripts --no-audit --fund=false
-npm audit --omit=dev --audit-level=low
-npm audit --audit-level=high
-npm run build
+cd backend &&
+  npm ci --ignore-scripts --no-audit --fund=false &&
+  npm audit --omit=dev --audit-level=low &&
+  npm audit --audit-level=high &&
+  npm run build
 ```
 
 These checks do not start a server, run submitted code or prove an application works. See the [exact main CI baseline](https://github.com/teemulin/run/actions/runs/51609570323). Frontend dependencies, actual app startup, test coverage and safe exercise execution remain planned work.
