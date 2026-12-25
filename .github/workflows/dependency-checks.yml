@@ -110,5 +110,5 @@ jobs:
       - name: Audit all dependencies
         run: npm audit --audit-level=high
 
-      - name: Build and verify SQLite migration, persistence and conflicts
+      - name: Build and verify SQLite persistence and private HTTP service
         run: npm test
