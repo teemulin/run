@@ -258,6 +258,7 @@ test('same-total review conflicts show different outcomes before either choice',
     await a.page.getByRole('button', { name: 'Next question' }).click();
     await answer(a.page, 'Replace + with *; the total should be 30.');
     await expect(a.page.getByText('1 of 10 mastered')).toBeVisible();
+    await a.page.getByRole('button', { name: 'Return to path' }).click();
     await b.page.getByRole('button', { name: 'Refresh progress' }).click();
     await expect(b.page.getByText('1 of 10 mastered')).toBeVisible();
 
