@@ -375,6 +375,14 @@ test('confirmed conflict replacement checks the latest revision and clears the p
     ).toBeVisible();
     releaseWrite?.();
     await expect(b.page.getByText(/Server revision changed/)).toBeVisible();
+    const comparison = b.page.getByRole('region', {
+      name: 'Progress differences',
+    });
+    await expect(
+      comparison.getByText(
+        'No lesson or review differences. The server revision still changed.',
+      ),
+    ).toBeVisible();
 
     // B confirms the replacement, but A advances the server once more while
     // the replacement request is delayed. CAS must reject it a second time.
@@ -397,6 +405,15 @@ test('confirmed conflict replacement checks the latest revision and clears the p
     await expect(b.page.getByText(/Server revision changed/)).toBeVisible();
     await expect(b.page.getByText('1 of 10 mastered')).toBeVisible();
     await expect(b.page.getByText(/\(revision 2\)/)).toBeVisible();
+    await expect(
+      comparison.getByText('Values and expressions', { exact: true }),
+    ).toBeVisible();
+    await expect(
+      comparison.getByText('Pending: Practiced, no review.'),
+    ).toBeVisible();
+    await expect(
+      comparison.getByText('Server: Mastered, no review.'),
+    ).toBeVisible();
 
     // Deliberate replacement now applies against revision 2, creating revision 3.
     b.page.once('dialog', (dialog) => dialog.accept());
