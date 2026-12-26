@@ -82,3 +82,7 @@ See [private service setup and limitations](docs/SHARED_PROGRESS.md#private-serv
 - [Earlier MVP implementation summary](docs/MVP_COMPLETE.md)
 
 Made with care by Teemu Lindberg.
+
+## License
+
+Rún's original application code, learning materials and documentation are available under the [MIT License](LICENSE). Third-party works and dependencies remain subject to their own licenses and notices.
