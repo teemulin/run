@@ -1,5 +1,6 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { LearningApp } from './App';
+import { lessons } from './curriculum';
 import { loadProgress, parseProgress } from './progress';
 import type { Progress } from './progress';
 import {
@@ -16,6 +17,71 @@ import type { Draft, Snapshot } from './shared-progress';
 
 function describe(progress: Progress) {
   return `${progress.mastered.length} mastered, ${progress.practiced.length} practiced, ${progress.reviews?.length ?? 0} reviews`;
+}
+
+function describeLesson(progress: Progress, lessonId: string): string {
+  const status = progress.mastered.includes(lessonId)
+    ? 'Mastered'
+    : progress.practiced.includes(lessonId)
+      ? 'Practiced'
+      : 'Not started';
+  const reviewIndex =
+    progress.reviews?.findIndex((record) => record.lessonId === lessonId) ?? -1;
+  const review = progress.reviews?.[reviewIndex];
+  return review
+    ? `${status}, ${review.correct ? 'correct' : 'incorrect'} review (saved order ${reviewIndex + 1})`
+    : `${status}, no review`;
+}
+
+function ProgressDifferences({
+  pending,
+  server,
+}: {
+  pending: Progress;
+  server: Progress;
+}) {
+  const differences = lessons
+    .map((lesson) => ({
+      lesson,
+      pending: describeLesson(pending, lesson.id),
+      server: describeLesson(server, lesson.id),
+    }))
+    .filter((entry) => entry.pending !== entry.server);
+  return (
+    <section
+      className="min-w-0 basis-full"
+      aria-labelledby="progress-differences"
+    >
+      <h3 id="progress-differences" className="font-bold">
+        Progress differences
+      </h3>
+      {differences.length > 0 ? (
+        <>
+          <p>
+            Only differing lessons and review records are shown. Saved review
+            order is oldest to newest.
+          </p>
+          <ul className="list-disc space-y-3 pl-5">
+            {differences.map((entry) => (
+              <li key={entry.lesson.id}>
+                <strong>{entry.lesson.title}</strong>
+                <p>Pending: {entry.pending}.</p>
+                <p>Server: {entry.server}.</p>
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : (
+        <p>
+          No lesson or review differences. The server revision still changed.
+        </p>
+      )}
+      <p className="mt-3">
+        Replace shared progress to keep the pending version on all devices, or
+        discard the pending change to keep the server version.
+      </p>
+    </section>
+  );
 }
 
 export function SharedApp() {
@@ -363,6 +429,12 @@ export function SharedApp() {
             Server: {describe(snapshot.progress)} (revision {snapshot.revision}
             ).
           </p>
+          {conflict && (
+            <ProgressDifferences
+              pending={pending.progress}
+              server={snapshot.progress}
+            />
+          )}
           {conflict ? (
             <button
               className="secondary-button"

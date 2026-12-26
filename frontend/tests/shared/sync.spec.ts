@@ -234,6 +234,118 @@ test('failed save keeps pending draft, reload recovers, explicit import and logo
   }
 });
 
+test('same-total review conflicts show different outcomes before either choice', async ({
+  browser,
+  viewport,
+}) => {
+  const fixture = await launchSharedFixture();
+  let a: Awaited<ReturnType<typeof device>> | undefined;
+  let b: Awaited<ReturnType<typeof device>> | undefined;
+  let releaseWrite: (() => void) | undefined;
+  try {
+    a = await device(browser, fixture.origin, viewport);
+    b = await device(browser, fixture.origin, viewport);
+    await signIn(a.page);
+    await signIn(b.page);
+    await practice(a.page);
+    await expect(
+      a.page.getByText('Saved to your private server.', { exact: true }),
+    ).toBeVisible();
+    await a.page
+      .getByRole('button', { name: 'Start independent check' })
+      .click();
+    await answer(a.page, '27');
+    await a.page.getByRole('button', { name: 'Next question' }).click();
+    await answer(a.page, 'Replace + with *; the total should be 30.');
+    await expect(a.page.getByText('1 of 10 mastered')).toBeVisible();
+    await a.page.getByRole('button', { name: 'Return to path' }).click();
+    await b.page.getByRole('button', { name: 'Refresh progress' }).click();
+    await expect(b.page.getByText('1 of 10 mastered')).toBeVisible();
+
+    const writeGate = new Promise<void>((resolve) => {
+      releaseWrite = resolve;
+    });
+    await b.page.route('**/api/progress', async (route) => {
+      if (route.request().method() === 'PUT') await writeGate;
+      await route.continue();
+    });
+    await b.page
+      .getByRole('button', { name: 'Start recommended review' })
+      .click();
+    await answer(b.page, '20');
+    await expect(b.page.getByText('Working…')).toBeVisible();
+    await a.page
+      .getByRole('button', { name: 'Start recommended review' })
+      .click();
+    await answer(a.page, '22');
+    await expect(
+      a.page.getByText('Saved to your private server.', { exact: true }),
+    ).toBeVisible();
+    releaseWrite?.();
+
+    await expect(b.page.getByText(/Server revision changed/)).toBeVisible();
+    await expect(
+      b.page.getByText('Pending: 1 mastered, 1 practiced, 1 reviews.'),
+    ).toBeVisible();
+    await expect(
+      b.page.getByText(
+        'Server: 1 mastered, 1 practiced, 1 reviews (revision 3).',
+      ),
+    ).toBeVisible();
+    const comparison = b.page.getByRole('region', {
+      name: 'Progress differences',
+    });
+    await expect(comparison).toBeVisible();
+    await expect(
+      comparison.getByText('Values and expressions', { exact: true }),
+    ).toBeVisible();
+    await expect(
+      comparison.getByText(
+        'Pending: Mastered, incorrect review (saved order 1).',
+      ),
+    ).toBeVisible();
+    await expect(
+      comparison.getByText('Server: Mastered, correct review (saved order 1).'),
+    ).toBeVisible();
+    await noOverflow(b.page);
+    b.page.once('dialog', (dialog) => dialog.dismiss());
+    await b.page
+      .getByRole('button', { name: 'Replace shared progress' })
+      .click();
+    await expect(comparison).toBeVisible();
+    b.page.once('dialog', (dialog) => dialog.accept());
+    await b.page
+      .getByRole('button', { name: 'Discard pending change' })
+      .click();
+    await expect(comparison).toHaveCount(0);
+    const response = await b.context.request.get(
+      fixture.origin + '/api/progress',
+      {
+        headers: { 'X-Run-Request': '1' },
+        ignoreHTTPSErrors: true,
+      },
+    );
+    expect(response.ok()).toBe(true);
+    expect(await response.json()).toEqual({
+      revision: 3,
+      progress: {
+        version: 1,
+        practiced: [LESSON_IDS[0]],
+        mastered: [LESSON_IDS[0]],
+        reviews: [{ lessonId: LESSON_IDS[0], correct: true }],
+      },
+    });
+    expect(
+      await b.page.evaluate(() => sessionStorage.getItem('run:shared-pending')),
+    ).toBeNull();
+  } finally {
+    releaseWrite?.();
+    await a?.context.close();
+    await b?.context.close();
+    await fixture.close();
+  }
+});
+
 test('confirmed conflict replacement checks the latest revision and clears the pending draft', async ({
   browser,
   viewport,
@@ -263,6 +375,14 @@ test('confirmed conflict replacement checks the latest revision and clears the p
     ).toBeVisible();
     releaseWrite?.();
     await expect(b.page.getByText(/Server revision changed/)).toBeVisible();
+    const comparison = b.page.getByRole('region', {
+      name: 'Progress differences',
+    });
+    await expect(
+      comparison.getByText(
+        'No lesson or review differences. The server revision still changed.',
+      ),
+    ).toBeVisible();
 
     // B confirms the replacement, but A advances the server once more while
     // the replacement request is delayed. CAS must reject it a second time.
@@ -285,6 +405,15 @@ test('confirmed conflict replacement checks the latest revision and clears the p
     await expect(b.page.getByText(/Server revision changed/)).toBeVisible();
     await expect(b.page.getByText('1 of 10 mastered')).toBeVisible();
     await expect(b.page.getByText(/\(revision 2\)/)).toBeVisible();
+    await expect(
+      comparison.getByText('Values and expressions', { exact: true }),
+    ).toBeVisible();
+    await expect(
+      comparison.getByText('Pending: Practiced, no review.'),
+    ).toBeVisible();
+    await expect(
+      comparison.getByText('Server: Mastered, no review.'),
+    ).toBeVisible();
 
     // Deliberate replacement now applies against revision 2, creating revision 3.
     b.page.once('dialog', (dialog) => dialog.accept());
