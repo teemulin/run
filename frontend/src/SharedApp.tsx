@@ -16,12 +16,12 @@ import {
 import type { Draft, Snapshot } from './shared-progress';
 
 function describe(progress: Progress) {
-  return `${progress.mastered.length} mastered, ${progress.practiced.length} practiced, ${progress.reviews?.length ?? 0} reviews`;
+  return `${progress.mastered.length} checkpoint${progress.mastered.length === 1 ? '' : 's'} passed, ${progress.practiced.length} practiced, ${progress.reviews?.length ?? 0} reviews`;
 }
 
 function describeLesson(progress: Progress, lessonId: string): string {
   const status = progress.mastered.includes(lessonId)
-    ? 'Mastered'
+    ? 'Checkpoint passed'
     : progress.practiced.includes(lessonId)
       ? 'Practiced'
       : 'Not started';

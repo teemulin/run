@@ -10,6 +10,8 @@ function lessonButton(page: Page, title: string) {
   return page.getByRole('button', { name: new RegExp(title) });
 }
 async function answer(page: Page, label: string) {
+  const reveal = page.getByRole('button', { name: 'Show answer choices' });
+  if (await reveal.isVisible()) await reveal.click();
   await page.getByRole('radio', { name: label, exact: true }).check();
   await page.getByRole('button', { name: 'Check answer' }).click();
 }
@@ -75,11 +77,11 @@ async function monitorLocalPreview(page: Page, baseURL: string | undefined) {
   };
 }
 
-test('practice and independent mastery differ, with retry, reload and reset', async ({
+test('practice and passing checkpoints differ, with retry, reload and reset', async ({
   page,
 }) => {
   await page.goto('/');
-  await expect(page.getByText('0 of 10 mastered')).toBeVisible();
+  await expect(page.getByText('0 of 10 checkpoints passed')).toBeVisible();
   await expect(lessonButton(page, second)).toBeDisabled();
   await lessonButton(page, first).click();
   await expect(page.getByRole('heading', { name: first })).toBeVisible();
@@ -106,7 +108,7 @@ test('practice and independent mastery differ, with retry, reload and reset', as
   // Refresh persists practice but it cannot count as mastery.
   await page.reload();
   await expect(lessonButton(page, first)).toContainText('Practiced');
-  await expect(page.getByText('0 of 10 mastered')).toBeVisible();
+  await expect(page.getByText('0 of 10 checkpoints passed')).toBeVisible();
   await lessonButton(page, first).click();
   await answer(page, '36');
   await page.getByRole('button', { name: 'Start independent check' }).click();
@@ -126,30 +128,30 @@ test('practice and independent mastery differ, with retry, reload and reset', as
   await noOverflow(page);
   await answer(page, 'Replace + with *; the total should be 30.');
   await expect(feedback).toContainText('Checkpoint passed!');
-  await expect(lessonButton(page, first)).toContainText('Mastered');
+  await expect(lessonButton(page, first)).toContainText('Checkpoint passed');
   await expect(lessonButton(page, second)).toBeEnabled();
   await page.getByRole('button', { name: 'Return to path' }).click();
   await expect(
     page.getByRole('heading', { name: 'TypeScript foundations' }),
   ).toBeFocused();
   await page.reload();
-  await expect(page.getByText('1 of 10 mastered')).toBeVisible();
-  await expect(lessonButton(page, first)).toContainText('Mastered');
+  await expect(page.getByText('1 of 10 checkpoints passed')).toBeVisible();
+  await expect(lessonButton(page, first)).toContainText('Checkpoint passed');
   await expect(lessonButton(page, second)).toBeEnabled();
   await expect(lessonButton(page, third)).toBeDisabled();
 
   page.once('dialog', (dialog) => dialog.dismiss());
   await page.getByRole('button', { name: 'Reset progress' }).click();
-  await expect(page.getByText('1 of 10 mastered')).toBeVisible();
+  await expect(page.getByText('1 of 10 checkpoints passed')).toBeVisible();
   page.once('dialog', (dialog) => dialog.accept());
   await page.getByRole('button', { name: 'Reset progress' }).click();
   await page.reload();
-  await expect(page.getByText('0 of 10 mastered')).toBeVisible();
+  await expect(page.getByText('0 of 10 checkpoints passed')).toBeVisible();
   await expect(lessonButton(page, second)).toBeDisabled();
   await noOverflow(page);
 });
 
-test('completes all ten lessons locally and can revisit mastered lessons', async ({
+test('completes all ten lessons locally and can revisit completed lessons', async ({
   page,
   baseURL,
 }) => {
@@ -207,17 +209,17 @@ test('completes all ten lessons locally and can revisit mastered lessons', async
     await noOverflow(page);
     await page.getByRole('button', { name: 'Return to path' }).click();
   }
-  await expect(page.getByText('10 of 10 mastered')).toBeVisible();
+  await expect(page.getByText('10 of 10 checkpoints passed')).toBeVisible();
   await page.reload();
   await expect(
-    page.getByText('All 10 introductory lessons mastered.', {
+    page.getByText('All 10 introductory checkpoints passed.', {
       exact: false,
     }),
   ).toBeVisible();
   await lessonButton(page, first).click();
   await answer(page, '15');
-  await expect(lessonButton(page, first)).toContainText('Mastered');
-  await expect(page.getByText('10 of 10 mastered')).toBeVisible();
+  await expect(lessonButton(page, first)).toContainText('Checkpoint passed');
+  await expect(page.getByText('10 of 10 checkpoints passed')).toBeVisible();
   assertLocal();
 });
 
@@ -237,8 +239,8 @@ test('restores legacy three-lesson progress and unlocks the expanded path', asyn
     );
   });
   await page.reload();
-  await expect(page.getByText('3 of 10 mastered')).toBeVisible();
-  await expect(lessonButton(page, first)).toContainText('Mastered');
+  await expect(page.getByText('3 of 10 checkpoints passed')).toBeVisible();
+  await expect(lessonButton(page, first)).toContainText('Checkpoint passed');
   await expect(lessonButton(page, 'Arrays and iteration')).toBeEnabled();
   await expect(
     lessonButton(page, 'Object shapes and interfaces'),
@@ -249,9 +251,9 @@ test('restores legacy three-lesson progress and unlocks the expanded path', asyn
   await answer(page, '10');
   await page.getByRole('button', { name: 'Next question' }).click();
   await answer(page, 'Use i < names.length.');
-  await expect(page.getByText('4 of 10 mastered')).toBeVisible();
+  await expect(page.getByText('4 of 10 checkpoints passed')).toBeVisible();
   await page.reload();
-  await expect(page.getByText('4 of 10 mastered')).toBeVisible();
+  await expect(page.getByText('4 of 10 checkpoints passed')).toBeVisible();
 });
 
 test('preserves unreadable saved data until explicit reset', async ({
@@ -278,7 +280,7 @@ test('preserves unreadable saved data until explicit reset', async ({
   expect(await page.evaluate(() => localStorage.getItem('other-app'))).toBe(
     'untouched',
   );
-  await expect(page.getByText('0 of 10 mastered')).toBeVisible();
+  await expect(page.getByText('0 of 10 checkpoints passed')).toBeVisible();
 });
 
 test('continues in memory and warns if storage writes fail', async ({
@@ -335,14 +337,14 @@ test('focus moves to lesson content before the answer controls', async ({
   await expect(heading).toBeFocused();
 });
 
-test('review queue prioritizes a missed skill without changing mastery and persists across reload', async ({
+test('review queue prioritizes a missed skill without changing passed checkpoints and persists across reload', async ({
   page,
   baseURL,
 }) => {
   const assertLocal = await monitorLocalPreview(page, baseURL);
   await page.goto('/');
   await expect(
-    page.getByText('Master your first lesson to unlock review.'),
+    page.getByText('Pass your first checkpoint to unlock review.'),
   ).toBeVisible();
   await page.evaluate(() => {
     const ids = ['values-and-expressions', 'conditions-and-boolean-logic'];
@@ -363,7 +365,7 @@ test('review queue prioritizes a missed skill without changing mastery and persi
   await expect(
     page.getByText('Recommended: Values and expressions · Needs review'),
   ).toBeVisible();
-  await expect(page.getByText('2 of 10 mastered')).toBeVisible();
+  await expect(page.getByText('2 of 10 checkpoints passed')).toBeVisible();
   await page.reload();
   await expect(
     page.getByText('Recommended: Values and expressions · Needs review'),
@@ -374,25 +376,25 @@ test('review queue prioritizes a missed skill without changing mastery and persi
   await expect(
     page.getByText('Recommended: Conditions and boolean logic · New review'),
   ).toBeVisible();
-  await page.getByText('All mastered skills (2)').click();
+  await page.getByText('All skills with passed checkpoints (2)').click();
   await expect(
     page.getByRole('button', {
       name: 'Review Values and expressions Reviewed',
     }),
   ).toBeVisible();
-  await expect(page.getByText('2 of 10 mastered')).toBeVisible();
+  await expect(page.getByText('2 of 10 checkpoints passed')).toBeVisible();
   await noOverflow(page);
   page.once('dialog', (dialog) => dialog.accept());
   await page.getByRole('button', { name: 'Reset progress' }).click();
   await page.reload();
   await expect(
-    page.getByText('Master your first lesson to unlock review.'),
+    page.getByText('Pass your first checkpoint to unlock review.'),
   ).toBeVisible();
-  await expect(page.getByText('0 of 10 mastered')).toBeVisible();
+  await expect(page.getByText('0 of 10 checkpoints passed')).toBeVisible();
   assertLocal();
 });
 
-test('optional diagnostic recommends practice without unlocking or changing stored mastery', async ({
+test('optional diagnostic recommends practice without unlocking or changing stored passed checkpoints', async ({
   page,
   baseURL,
 }) => {
@@ -426,7 +428,7 @@ test('optional diagnostic recommends practice without unlocking or changing stor
   await expect(
     page.getByText('Recommended next lesson: Values and expressions'),
   ).toBeVisible();
-  await expect(page.getByText('1 of 10 mastered')).toBeVisible();
+  await expect(page.getByText('1 of 10 checkpoints passed')).toBeVisible();
   await expect(lessonButton(page, third)).toBeDisabled();
   expect(await page.evaluate(() => localStorage.getItem('run:progress'))).toBe(
     prior,
@@ -546,7 +548,7 @@ test('touch targets and keyboard navigation reach feedback, next question and ba
   await expect(
     page.getByRole('heading', { name: 'TypeScript foundations' }),
   ).toBeFocused();
-  await expect(page.getByText('0 of 10 mastered')).toBeVisible();
+  await expect(page.getByText('0 of 10 checkpoints passed')).toBeVisible();
   await noOverflow(page);
 });
 
@@ -575,11 +577,104 @@ test('larger text and narrow screens keep exercise layout and disclosure targets
   await answer(page, 'Replace + with *; the total should be 30.');
   await noOverflow(page);
   await page.getByRole('button', { name: 'Return to path' }).click();
-  const disclosure = page.getByText('All mastered skills (1)', { exact: true });
+  const disclosure = page.getByText('All skills with passed checkpoints (1)', {
+    exact: true,
+  });
   expect((await disclosure.boundingBox())?.height).toBeGreaterThanOrEqual(44);
   await disclosure.click();
   await expect(
     page.getByRole('button', { name: /Review Values and expressions/ }),
   ).toBeVisible();
+  await noOverflow(page);
+});
+
+test('checkpoint asks for reasoning before showing options and resets that pause on retry', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await lessonButton(page, first).click();
+  await answer(page, '36');
+  await page.getByRole('button', { name: 'Start independent check' }).click();
+  await expect(
+    page.getByText('Work out the answer before seeing the choices.'),
+  ).toBeVisible();
+  await expect(page.getByRole('radio')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Check answer' })).toHaveCount(
+    0,
+  );
+  await expect(page.getByText('Need a hint?', { exact: true })).toHaveCount(0);
+  await page.keyboard.press('Tab');
+  await expect(
+    page.locator('pre[aria-label="TypeScript example"]'),
+  ).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(
+    page.getByRole('button', { name: 'Show answer choices' }),
+  ).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(
+    page.getByRole('radio', { name: '7', exact: true }),
+  ).toBeFocused();
+  await answer(page, '7');
+  await expect(lessonButton(page, second)).toBeDisabled();
+  await page.getByRole('button', { name: 'Back to practice' }).click();
+  await answer(page, '36');
+  await page.getByRole('button', { name: 'Start independent check' }).click();
+  await expect(page.getByRole('radio')).toHaveCount(0);
+  await expect(lessonButton(page, first)).toContainText('Practiced');
+  await page.getByRole('button', { name: 'Show answer choices' }).click();
+  await answer(page, '27');
+  await page.getByRole('button', { name: 'Next question' }).click();
+  await expect(page.getByRole('radio')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Show answer choices' }).click();
+  await answer(page, 'Replace + with *; the total should be 30.');
+  await expect(lessonButton(page, first)).toContainText('Checkpoint passed');
+  await expect(lessonButton(page, second)).toBeEnabled();
+  await page.reload();
+  await expect(page.getByText('1 of 10 checkpoints passed')).toBeVisible();
+  const saved = await page.evaluate(() =>
+    JSON.parse(localStorage.getItem('run:progress')!),
+  );
+  expect(saved).toMatchObject({
+    version: 1,
+    mastered: ['values-and-expressions'],
+  });
+  await noOverflow(page);
+});
+
+test('practice hint and optional written self-check never grant progress or reveal the answer early', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await lessonButton(page, first).click();
+  const before = await page.evaluate(() =>
+    localStorage.getItem('run:progress'),
+  );
+  const hint = page.getByText('Need a hint?', { exact: true });
+  await expect(hint).toBeVisible();
+  await expect(
+    page.getByText('Read the operator and multiply before combining values.'),
+  ).toBeHidden();
+  await hint.click();
+  await expect(
+    page.getByText('Read the operator and multiply before combining values.'),
+  ).toBeVisible();
+  const transfer = page.getByRole('region', { name: 'Try without choices' });
+  await expect(transfer).toBeVisible();
+  await expect(transfer.getByRole('radio')).toHaveCount(0);
+  await expect(
+    transfer.getByText('const total = 4 * 3 + 2;', { exact: true }),
+  ).toBeVisible();
+  await expect(
+    transfer.getByText('14: multiply 4 by 3 first, then add 2.'),
+  ).toBeHidden();
+  await transfer.getByText('Compare your reasoning', { exact: true }).click();
+  await expect(
+    transfer.getByText('14: multiply 4 by 3 first, then add 2.'),
+  ).toBeVisible();
+  await expect(lessonButton(page, second)).toBeDisabled();
+  expect(await page.evaluate(() => localStorage.getItem('run:progress'))).toBe(
+    before,
+  );
   await noOverflow(page);
 });

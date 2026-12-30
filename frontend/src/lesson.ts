@@ -10,7 +10,14 @@ export type Exercise = {
   kind: 'predict' | 'review' | 'complete';
   code: string;
   prompt: string;
+  hint?: string;
   choices: readonly Choice[];
+};
+
+export type TransferExercise = {
+  code: string;
+  prompt: string;
+  exampleAnswer: string;
 };
 
 export type Lesson = {
@@ -20,6 +27,7 @@ export type Lesson = {
   explanation: string;
   practice: Exercise;
   checkpoints: readonly Exercise[];
+  transfer?: TransferExercise;
 };
 
 export type AnswerResult = { correct: boolean; explanation: string };
@@ -55,7 +63,18 @@ export function validateLessons(lessons: readonly Lesson[]): void {
     requireText(lesson.title, lesson.objective, lesson.explanation);
     if (lesson.checkpoints.length < 2)
       throw new Error('Two independent questions required');
+    requireText(lesson.practice.hint ?? '');
+    if (lesson.checkpoints.some((exercise) => exercise.hint !== undefined))
+      throw new Error('Hints are only for practice');
     const examples = new Set<string>();
+    if (lesson.transfer) {
+      requireText(
+        lesson.transfer.code,
+        lesson.transfer.prompt,
+        lesson.transfer.exampleAnswer,
+      );
+      examples.add(lesson.transfer.code.trim());
+    }
     for (const exercise of [lesson.practice, ...lesson.checkpoints]) {
       register(exercise.id);
       requireText(exercise.code, exercise.prompt);
