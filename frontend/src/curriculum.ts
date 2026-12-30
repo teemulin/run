@@ -8,9 +8,16 @@ export const lessons: readonly Lesson[] = [
     title: 'Values and expressions',
     objective: 'Read an expression and predict its value.',
     explanation:
-      'A variable gives a value a name. TypeScript can infer that price and quantity are numbers. Multiplication calculates a new number without changing either variable.',
+      'A variable gives a value a name. Here price and quantity hold numbers; TypeScript infers their exact constant values as literal types. JavaScript calculates the multiplication at runtime, and TypeScript checks the code. The resulting total has type number.',
+    transfer: {
+      code: 'const total = 4 * 3 + 2;',
+      prompt:
+        'Predict the value of total and explain the order of the operations.',
+      exampleAnswer: '14: multiply 4 by 3 first, then add 2.',
+    },
     practice: {
       id: 'values-price-practice',
+      hint: 'Read the operator and multiply before combining values.',
       kind: 'predict',
       code: 'const price = 12;\nconst quantity = 3;\nconst total = price * quantity;',
       prompt: 'What is the value of total?',
@@ -27,7 +34,7 @@ export const lessons: readonly Lesson[] = [
           label: '36',
           correct: true,
           explanation:
-            'Exactly. TypeScript evaluates 12 × 3, so total is the number 36.',
+            'Exactly. JavaScript evaluates 12 × 3, so total is the number 36.',
         },
         {
           id: 'text',
@@ -100,9 +107,10 @@ export const lessons: readonly Lesson[] = [
     title: 'Conditions and boolean logic',
     objective: 'Predict a branch and verify a boundary condition.',
     explanation:
-      'A comparison produces true or false. An if statement runs its first branch when the condition is true, otherwise its else branch. An inclusive comparison (>=) includes the exact boundary.',
+      'A comparison produces true or false. An if statement runs its first branch when the condition is true, otherwise its else branch. An inclusive comparison (>=) includes the exact boundary. Use && when both conditions must be true, || when at least one must be true, and ! to negate a boolean: true && false is false, true || false is true, and !true is false.',
     practice: {
       id: 'conditions-score-practice',
+      hint: 'Check whether the operator includes the exact boundary before choosing a branch.',
       kind: 'predict',
       code: 'const score = 10;\nif (score >= 10) {\n  console.log("Pass");\n} else {\n  console.log("Retry");\n}',
       prompt: 'What will be printed?',
@@ -131,20 +139,22 @@ export const lessons: readonly Lesson[] = [
       {
         id: 'conditions-package-check',
         kind: 'predict',
-        code: 'const weight = 20;\nconst needsSpecialLabel = weight > 20;',
+        code: 'const weight = 20;\nconst international = true;\nconst needsSpecialLabel = weight > 20 && international;',
         prompt: 'What is the value of needsSpecialLabel?',
         choices: [
           {
             id: 'true',
             label: 'true',
             correct: false,
-            explanation: 'The operator > excludes equality.',
+            explanation:
+              'The operator > excludes equality; && requires both conditions to be true.',
           },
           {
             id: 'false',
             label: 'false',
             correct: true,
-            explanation: '20 is not strictly greater than 20.',
+            explanation:
+              '20 is not strictly greater than 20, so both conditions are not true.',
           },
           {
             id: 'undefined',
@@ -157,7 +167,7 @@ export const lessons: readonly Lesson[] = [
       {
         id: 'conditions-review-check',
         kind: 'review',
-        code: '// Requirement: ages 18 and up may enter.\nfunction canEnter(age: number): boolean {\n  return age >= 18;\n}',
+        code: '// Requirement: ages 18 and up may enter.\nconst age = 18; // Example input\nconst canEnter = age >= 18;',
         prompt: 'An AI proposes this condition. Which review is accurate?',
         choices: [
           {
@@ -188,9 +198,10 @@ export const lessons: readonly Lesson[] = [
     title: 'Functions and parameters',
     objective: 'Read a function call and choose a correct return expression.',
     explanation:
-      'A parameter names an input to a function. Arguments supply values for the parameters when you call it. A return statement sends the calculated result back to the caller.',
+      'A function groups reusable instructions. A parameter names an input; arguments supply values when you call it. In value: number, the annotation tells TypeScript which input type is allowed. The : number after the parameter list describes the return type. A return statement sends the calculated result back to the caller; annotations do not convert values.',
     practice: {
       id: 'functions-double-practice',
+      hint: 'Trace the argument into the parameter, then follow the return expression.',
       kind: 'predict',
       code: 'function double(value: number): number {\n  return value * 2;\n}\nconst result = double(7);',
       prompt: 'What is the value of result?',

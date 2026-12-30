@@ -139,3 +139,74 @@ describe('curated curriculum', () => {
     ).toThrow();
   });
 });
+
+describe('reasoning-first practice data', () => {
+  it('requires a nonempty hint on each practice exercise and no hints on checkpoints', () => {
+    expect(
+      lessons.every((lesson) => Boolean(lesson.practice.hint?.trim())),
+    ).toBe(true);
+    expect(
+      lessons.every((lesson) =>
+        lesson.checkpoints.every((question) => question.hint === undefined),
+      ),
+    ).toBe(true);
+    expect(() =>
+      validateLessons([{ ...first, practice: { ...practice, hint: ' ' } }]),
+    ).toThrow();
+    expect(() =>
+      validateLessons([
+        {
+          ...first,
+          checkpoints: [
+            { ...first.checkpoints[0]!, hint: 'Spoiler' },
+            first.checkpoints[1]!,
+          ],
+        },
+      ]),
+    ).toThrow();
+  });
+  it('requires optional self-checks to have a fresh example and meaningful text', () => {
+    const withTransfer = lessons.filter(
+      (lesson) => lesson.transfer !== undefined,
+    );
+    expect(withTransfer.map((lesson) => lesson.id)).toEqual([
+      'values-and-expressions',
+      'arrays-and-iteration',
+      'review-and-test-ai-proposal',
+    ]);
+    for (const lesson of withTransfer) {
+      const transfer = lesson.transfer!;
+      expect(transfer.prompt.trim()).not.toBe('');
+      expect(transfer.exampleAnswer.trim()).not.toBe('');
+      expect(
+        [lesson.practice, ...lesson.checkpoints].some(
+          (exercise) => exercise.code === transfer.code,
+        ),
+      ).toBe(false);
+    }
+    expect(() =>
+      validateLessons([
+        {
+          ...first,
+          transfer: {
+            code: practice.code,
+            prompt: 'Explain',
+            exampleAnswer: 'Example',
+          },
+        },
+      ]),
+    ).toThrow();
+    expect(() =>
+      validateLessons([
+        {
+          ...first,
+          transfer: {
+            code: 'const x = 1;',
+            prompt: 'Explain',
+            exampleAnswer: '  ',
+          },
+        },
+      ]),
+    ).toThrow();
+  });
+});

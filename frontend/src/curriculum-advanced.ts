@@ -7,9 +7,17 @@ export const additionalLessons: readonly Lesson[] = [
     title: 'Arrays and iteration',
     objective: 'Trace a list transformation and spot a loop boundary mistake.',
     explanation:
-      'An array holds ordered values. Indexes start at zero. map creates a new array by applying its callback to each element. A for…of loop visits the values, while an index loop must stop before array.length.',
+      'An array holds ordered values; indexes start at zero. map applies a function (callback) to each value and creates a new array. In price => price + 1, the arrow introduces a function with one parameter that returns price + 1. A for…of loop visits the values. Use let for a changing variable: total += length means total = total + length. An index loop starts at 0, i++ adds one after each iteration, and i < array.length stops before the first invalid index.',
+    transfer: {
+      code: 'const amounts = [3, 0, 2];\nlet total = 0;\nfor (const amount of amounts) {\n  total += amount;\n}',
+      prompt:
+        'Trace total after every iteration. What would total be for an empty array, and why?',
+      exampleAnswer:
+        'After each iteration: 3, 3, 5. For an empty array, total stays 0 because the loop has no values to visit.',
+    },
     practice: {
       id: 'arrays-map-practice',
+      hint: 'Follow the arrow function once for each element; remember that map returns a list.',
       kind: 'predict',
       code: 'const prices = [2, 4, 6];\nconst increased = prices.map(price => price + 1);',
       prompt: 'What is increased?',
@@ -67,7 +75,7 @@ export const additionalLessons: readonly Lesson[] = [
       {
         id: 'arrays-boundary-check',
         kind: 'review',
-        code: "// Requirement: visit every item exactly once.\nconst names = ['Ada', 'Lin'];\nfor (let i = 0; i <= names.length; i++) {\n  console.log(names[i]);\n}",
+        code: "// Requirement: print each name exactly once and no extra output.\nconst names = ['Ada', 'Lin'];\nfor (let i = 0; i <= names.length; i++) {\n  console.log(names[i]);\n}",
         prompt: 'Which review correctly identifies the defect?',
         choices: [
           {
@@ -78,10 +86,11 @@ export const additionalLessons: readonly Lesson[] = [
           },
           {
             id: 'keep',
-            label: 'The loop already visits every element exactly once.',
+            label:
+              'The loop prints each name exactly once with no extra output.',
             correct: false,
             explanation:
-              'It performs one extra iteration for the index equal to length.',
+              'It prints undefined on an extra iteration at the index equal to length.',
           },
           {
             id: 'start-one',
@@ -102,6 +111,7 @@ export const additionalLessons: readonly Lesson[] = [
       'Objects group values under property names. An interface describes the required properties and their types. A value with the required shape can be passed to a function expecting that interface.',
     practice: {
       id: 'objects-shape-practice',
+      hint: 'Match the required property names and check whether each value has the expected type.',
       kind: 'complete',
       code: 'interface Book {\n  title: string;\n  pages: number;\n}\n// Choose a valid Book value.',
       prompt: 'Which object matches Book?',
@@ -193,6 +203,7 @@ export const additionalLessons: readonly Lesson[] = [
       'TypeScript often infers a type from the initial value. An explicit annotation tells the checker what values are allowed. A type annotation does not convert a runtime value; return types also describe what a function must return.',
     practice: {
       id: 'types-inference-practice',
+      hint: 'Look at the initial value and remember that let allows the variable to change.',
       kind: 'predict',
       code: 'let attempts = 3;\nattempts += 1;',
       prompt: 'What type does TypeScript infer for attempts?',
@@ -230,7 +241,7 @@ export const additionalLessons: readonly Lesson[] = [
             label: "const count: string = '12';",
             correct: false,
             explanation:
-              'That changes the required numeric value into a string.',
+              'The initializer is already a string. Changing the annotation accepts it but fails the numeric requirement.',
           },
           {
             id: 'assert',
@@ -281,9 +292,10 @@ export const additionalLessons: readonly Lesson[] = [
     title: 'Unions and narrowing',
     objective: 'Use a guard to handle each possible type safely.',
     explanation:
-      'A union such as string | number accepts either type. Before using an operation that only works for one type, narrow the value with a guard such as typeof or a discriminating property. TypeScript then knows which branch can use which operation.',
+      "A union such as string | number accepts either type. Narrow it with a guard such as typeof before using a type-specific operation. A type alias (type Result = ...) names a type; an object union can use a shared property with different literal values, such as kind: 'ok' or kind: 'error', to distinguish variants. A check of kind lets TypeScript know which properties exist. The conditional expression condition ? yes : no selects the value after ? if true, otherwise the value after :.",
     practice: {
       id: 'unions-typeof-practice',
+      hint: 'Determine which type the argument has before tracing the appropriate branch.',
       kind: 'predict',
       code: "function describe(value: string | number): string {\n  if (typeof value === 'string') {\n    return value.toUpperCase();\n  }\n  return String(value);\n}\nconst result = describe('run');",
       prompt: 'What is result?',
@@ -377,6 +389,7 @@ export const additionalLessons: readonly Lesson[] = [
       'An optional property can be undefined. Optional chaining (?.) avoids reading through an absent value; nullish coalescing (??) uses a fallback only for null or undefined, not 0 or an empty string. A try/catch can handle a thrown error, but should return or report an intentional fallback.',
     practice: {
       id: 'optional-zero-practice',
+      hint: 'Check whether the supplied value is absent or present before applying the fallback.',
       kind: 'predict',
       code: 'function countOrDefault(count?: number): number {\n  return count ?? 10;\n}\nconst result = countOrDefault(0);',
       prompt: 'What is result?',
@@ -471,6 +484,7 @@ export const additionalLessons: readonly Lesson[] = [
       'A generic type parameter describes a relationship between types, such as a function returning the same type it receives. TypeScript infers the type parameter from the argument. An array may be empty, so a first-element function should also account for undefined.',
     practice: {
       id: 'generics-identity-practice',
+      hint: 'The explicit type argument determines T. Trace how T appears in both the parameter and return types.',
       kind: 'predict',
       code: 'function identity<T>(value: T): T {\n  return value;\n}\nconst result = identity<number>(42);',
       prompt: 'What is the type of result?',
@@ -559,9 +573,17 @@ export const additionalLessons: readonly Lesson[] = [
     objective:
       'Check an implementation against its requirement and select boundary tests.',
     explanation:
-      'Generated code can look plausible and still misunderstand a requirement. Read the requirement first, trace representative inputs, then test the boundary and adjacent values. A good review can also conclude that the code is correct; do not invent a defect.',
+      'Generated code can look plausible and still misunderstand a requirement. Read the requirement first, trace representative inputs, then test the boundary and adjacent values. Number.isInteger(value) is true for integer numbers (including negative numbers and zero), not fractions. The remainder operator % gives the remainder of division. A good review can also conclude that the code is correct; do not invent a defect.',
+    transfer: {
+      code: '// Requirement: accept integer counts from 2 to 4 inclusive.\nfunction accepts(count: number): boolean {\n  return count > 2 && count <= 4;\n}',
+      prompt:
+        'Write a corrected return statement. Name test inputs and expected results that would expose the boundary and fractional-input defects.',
+      exampleAnswer:
+        'return Number.isInteger(count) && count >= 2 && count <= 4; Tests: 1 → false, 2 → true, 3 → true, 4 → true, 5 → false, 2.5 → false. The original excludes 2 and incorrectly accepts 2.5.',
+    },
     practice: {
       id: 'review-shipping-practice',
+      hint: 'Ask which result is required at the exact boundary; then test just below and just above it.',
       kind: 'review',
       code: '// Requirement: free shipping for totals of 50 or more.\nfunction freeShipping(total: number): boolean {\n  return total > 50;\n}',
       prompt: 'An AI proposes this function. What should you change and test?',

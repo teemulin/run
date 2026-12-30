@@ -35,7 +35,7 @@ async function device(
 async function signIn(page: Page) {
   await page.getByLabel('Owner password').fill(PASSWORD);
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
-  await expect(page.getByText('0 of 10 mastered')).toBeVisible();
+  await expect(page.getByText('0 of 10 checkpoints passed')).toBeVisible();
 }
 async function practice(page: Page) {
   await page.getByRole('button', { name: /Values and expressions/ }).click();
@@ -43,6 +43,8 @@ async function practice(page: Page) {
   await page.getByRole('button', { name: 'Check answer' }).click();
 }
 async function answer(page: Page, label: string) {
+  const reveal = page.getByRole('button', { name: 'Show answer choices' });
+  if (await reveal.isVisible()) await reveal.click();
   await page.getByRole('radio', { name: label, exact: true }).check();
   await page.getByRole('button', { name: 'Check answer' }).click();
 }
@@ -111,7 +113,7 @@ test('two actual private-browser sessions preserve CAS, conflict, logout and res
     await answer(a.page, '27');
     await a.page.getByRole('button', { name: 'Next question' }).click();
     await answer(a.page, 'Replace + with *; the total should be 30.');
-    await expect(a.page.getByText('1 of 10 mastered')).toBeVisible();
+    await expect(a.page.getByText('1 of 10 checkpoints passed')).toBeVisible();
     releaseWrite?.();
     await expect(b.page.getByText(/Server revision changed/)).toBeVisible();
     await expect(
@@ -121,7 +123,7 @@ test('two actual private-browser sessions preserve CAS, conflict, logout and res
     await b.page
       .getByRole('button', { name: 'Replace shared progress' })
       .click();
-    await expect(b.page.getByText('1 of 10 mastered')).toBeVisible();
+    await expect(b.page.getByText('1 of 10 checkpoints passed')).toBeVisible();
     await expect(
       b.page.getByRole('button', { name: 'Discard pending change' }),
     ).toBeVisible();
@@ -129,21 +131,21 @@ test('two actual private-browser sessions preserve CAS, conflict, logout and res
     await b.page
       .getByRole('button', { name: 'Discard pending change' })
       .click();
-    await expect(b.page.getByText('1 of 10 mastered')).toBeVisible();
+    await expect(b.page.getByText('1 of 10 checkpoints passed')).toBeVisible();
     await expect(
       b.page.getByRole('button', { name: /Conditions and boolean logic/ }),
     ).toBeEnabled();
     await noOverflow(b.page);
     b.page.once('dialog', (dialog) => dialog.accept());
     await b.page.getByRole('button', { name: 'Reset progress' }).click();
-    await expect(b.page.getByText('0 of 10 mastered')).toBeVisible();
+    await expect(b.page.getByText('0 of 10 checkpoints passed')).toBeVisible();
     await a.page.getByRole('button', { name: 'Refresh progress' }).click();
-    await expect(a.page.getByText('0 of 10 mastered')).toBeVisible();
+    await expect(a.page.getByText('0 of 10 checkpoints passed')).toBeVisible();
     await a.page.getByRole('button', { name: 'Sign out' }).click();
     await expect(
       a.page.getByRole('heading', { name: 'Sign in' }),
     ).toBeVisible();
-    await expect(b.page.getByText('0 of 10 mastered')).toBeVisible();
+    await expect(b.page.getByText('0 of 10 checkpoints passed')).toBeVisible();
   } finally {
     releaseWrite?.();
     await a?.context.close();
@@ -214,20 +216,22 @@ test('failed save keeps pending draft, reload recovers, explicit import and logo
         ),
       });
     await expect(
-      a.page.getByText('Selected: 1 mastered, 1 practiced, 0 reviews.'),
+      a.page.getByText(
+        'Selected: 1 checkpoint passed, 1 practiced, 0 reviews.',
+      ),
     ).toBeVisible();
     await a.page
       .getByRole('button', { name: 'Import selected progress' })
       .click();
     await expect(
       a.page.getByRole('button', { name: /Values and expressions/ }),
-    ).toContainText('Mastered');
+    ).toContainText('Checkpoint passed');
     await noOverflow(a.page);
     await a.page.getByRole('button', { name: 'Sign out' }).click();
     await expect(
       a.page.getByRole('heading', { name: 'Sign in' }),
     ).toBeVisible();
-    await expect(a.page.getByText('1 of 10 mastered')).toHaveCount(0);
+    await expect(a.page.getByText('1 of 10 checkpoints passed')).toHaveCount(0);
   } finally {
     await a?.context.close();
     await fixture.close();
@@ -257,10 +261,10 @@ test('same-total review conflicts show different outcomes before either choice',
     await answer(a.page, '27');
     await a.page.getByRole('button', { name: 'Next question' }).click();
     await answer(a.page, 'Replace + with *; the total should be 30.');
-    await expect(a.page.getByText('1 of 10 mastered')).toBeVisible();
+    await expect(a.page.getByText('1 of 10 checkpoints passed')).toBeVisible();
     await a.page.getByRole('button', { name: 'Return to path' }).click();
     await b.page.getByRole('button', { name: 'Refresh progress' }).click();
-    await expect(b.page.getByText('1 of 10 mastered')).toBeVisible();
+    await expect(b.page.getByText('1 of 10 checkpoints passed')).toBeVisible();
 
     const writeGate = new Promise<void>((resolve) => {
       releaseWrite = resolve;
@@ -285,11 +289,11 @@ test('same-total review conflicts show different outcomes before either choice',
 
     await expect(b.page.getByText(/Server revision changed/)).toBeVisible();
     await expect(
-      b.page.getByText('Pending: 1 mastered, 1 practiced, 1 reviews.'),
+      b.page.getByText('Pending: 1 checkpoint passed, 1 practiced, 1 reviews.'),
     ).toBeVisible();
     await expect(
       b.page.getByText(
-        'Server: 1 mastered, 1 practiced, 1 reviews (revision 3).',
+        'Server: 1 checkpoint passed, 1 practiced, 1 reviews (revision 3).',
       ),
     ).toBeVisible();
     const comparison = b.page.getByRole('region', {
@@ -301,11 +305,13 @@ test('same-total review conflicts show different outcomes before either choice',
     ).toBeVisible();
     await expect(
       comparison.getByText(
-        'Pending: Mastered, incorrect review (saved order 1).',
+        'Pending: Checkpoint passed, incorrect review (saved order 1).',
       ),
     ).toBeVisible();
     await expect(
-      comparison.getByText('Server: Mastered, correct review (saved order 1).'),
+      comparison.getByText(
+        'Server: Checkpoint passed, correct review (saved order 1).',
+      ),
     ).toBeVisible();
     await noOverflow(b.page);
     b.page.once('dialog', (dialog) => dialog.dismiss());
@@ -400,10 +406,10 @@ test('confirmed conflict replacement checks the latest revision and clears the p
     await answer(a.page, '27');
     await a.page.getByRole('button', { name: 'Next question' }).click();
     await answer(a.page, 'Replace + with *; the total should be 30.');
-    await expect(a.page.getByText('1 of 10 mastered')).toBeVisible();
+    await expect(a.page.getByText('1 of 10 checkpoints passed')).toBeVisible();
     releaseWrite?.();
     await expect(b.page.getByText(/Server revision changed/)).toBeVisible();
-    await expect(b.page.getByText('1 of 10 mastered')).toBeVisible();
+    await expect(b.page.getByText('1 of 10 checkpoints passed')).toBeVisible();
     await expect(b.page.getByText(/\(revision 2\)/)).toBeVisible();
     await expect(
       comparison.getByText('Values and expressions', { exact: true }),
@@ -412,7 +418,7 @@ test('confirmed conflict replacement checks the latest revision and clears the p
       comparison.getByText('Pending: Practiced, no review.'),
     ).toBeVisible();
     await expect(
-      comparison.getByText('Server: Mastered, no review.'),
+      comparison.getByText('Server: Checkpoint passed, no review.'),
     ).toBeVisible();
 
     // Deliberate replacement now applies against revision 2, creating revision 3.
@@ -423,7 +429,7 @@ test('confirmed conflict replacement checks the latest revision and clears the p
     await expect(
       b.page.getByText('Saved to your private server.', { exact: true }),
     ).toBeVisible();
-    await expect(b.page.getByText('0 of 10 mastered')).toBeVisible();
+    await expect(b.page.getByText('0 of 10 checkpoints passed')).toBeVisible();
     const response = await b.context.request.get(
       fixture.origin + '/api/progress',
       { headers: { 'X-Run-Request': '1' }, ignoreHTTPSErrors: true },
@@ -437,7 +443,7 @@ test('confirmed conflict replacement checks the latest revision and clears the p
       await b.page.evaluate(() => sessionStorage.getItem('run:shared-pending')),
     ).toBeNull();
     await a.page.getByRole('button', { name: 'Refresh progress' }).click();
-    await expect(a.page.getByText('0 of 10 mastered')).toBeVisible();
+    await expect(a.page.getByText('0 of 10 checkpoints passed')).toBeVisible();
   } finally {
     releaseWrite?.();
     await a?.context.close();
@@ -493,7 +499,7 @@ test('older file read cannot replace newer import and successful import retry re
       buffer: Buffer.from(JSON.stringify(mastered)),
     });
     await expect(
-      page.getByText('Selected: 1 mastered, 1 practiced, 0 reviews.'),
+      page.getByText('Selected: 1 checkpoint passed, 1 practiced, 0 reviews.'),
     ).toBeVisible();
     await page.evaluate(() =>
       window.dispatchEvent(new Event('run-release-file')),
@@ -503,13 +509,13 @@ test('older file read cannot replace newer import and successful import retry re
       'done',
     );
     await expect(
-      page.getByText('Selected: 1 mastered, 1 practiced, 0 reviews.'),
+      page.getByText('Selected: 1 checkpoint passed, 1 practiced, 0 reviews.'),
     ).toBeVisible();
     page.once('dialog', (dialog) => dialog.accept());
     await page
       .getByRole('button', { name: 'Import selected progress' })
       .click();
-    await expect(page.getByText('1 of 10 mastered')).toBeVisible();
+    await expect(page.getByText('1 of 10 checkpoints passed')).toBeVisible();
     await page
       .getByRole('button', { name: /Conditions and boolean logic/ })
       .click();
@@ -534,7 +540,7 @@ test('older file read cannot replace newer import and successful import retry re
     ).toBeVisible();
     await page.unroute('**/api/progress');
     await page.getByRole('button', { name: 'Retry save' }).click();
-    await expect(page.getByText('0 of 10 mastered')).toBeVisible();
+    await expect(page.getByText('0 of 10 checkpoints passed')).toBeVisible();
     await expect(
       page.getByRole('heading', { name: 'Conditions and boolean logic' }),
     ).toHaveCount(0);
@@ -665,11 +671,11 @@ test('returning to a tab refreshes shared progress but never refreshes or resend
     await answer(a.page, '27');
     await a.page.getByRole('button', { name: 'Next question' }).click();
     await answer(a.page, 'Replace + with *; the total should be 30.');
-    await expect(a.page.getByText('1 of 10 mastered')).toBeVisible();
-    await expect(b.page.getByText('0 of 10 mastered')).toBeVisible();
+    await expect(a.page.getByText('1 of 10 checkpoints passed')).toBeVisible();
+    await expect(b.page.getByText('0 of 10 checkpoints passed')).toBeVisible();
     expect(await changeVisibility(b.page, 'visible')).toEqual(['GET']);
     await expect(b.page.getByText('Shared progress refreshed.')).toBeVisible();
-    await expect(b.page.getByText('1 of 10 mastered')).toBeVisible();
+    await expect(b.page.getByText('1 of 10 checkpoints passed')).toBeVisible();
     await expect(
       b.page.getByRole('button', { name: /Conditions and boolean logic/ }),
     ).toBeEnabled();
@@ -692,7 +698,7 @@ test('returning to a tab refreshes shared progress but never refreshes or resend
     expect(await changeVisibility(b.page, 'hidden')).toEqual([]);
     a.page.once('dialog', (dialog) => dialog.accept());
     await a.page.getByRole('button', { name: 'Reset progress' }).click();
-    await expect(a.page.getByText('0 of 10 mastered')).toBeVisible();
+    await expect(a.page.getByText('0 of 10 checkpoints passed')).toBeVisible();
     await expect(
       a.page.getByText('Saved to your private server.', { exact: true }),
     ).toBeVisible();
@@ -723,7 +729,7 @@ test('returning to a tab refreshes shared progress but never refreshes or resend
     await b.page
       .getByRole('button', { name: 'Discard pending change' })
       .click();
-    await expect(b.page.getByText('0 of 10 mastered')).toBeVisible();
+    await expect(b.page.getByText('0 of 10 checkpoints passed')).toBeVisible();
     expect(
       await b.page.evaluate(() => sessionStorage.getItem('run:shared-pending')),
     ).toBeNull();
@@ -753,7 +759,7 @@ test('private service refuses live maintenance and restored SQLite progress surv
     await answer(a.page, '27');
     await a.page.getByRole('button', { name: 'Next question' }).click();
     await answer(a.page, 'Replace + with *; the total should be 30.');
-    await expect(a.page.getByText('1 of 10 mastered')).toBeVisible();
+    await expect(a.page.getByText('1 of 10 checkpoints passed')).toBeVisible();
     const whileRunning = fixture.maintenance('backup');
     expect(whileRunning.status).not.toBe(0);
     expect(whileRunning.stderr).toContain('database is in use');
@@ -766,13 +772,13 @@ test('private service refuses live maintenance and restored SQLite progress surv
     await a.page.reload();
     await a.page.getByLabel('Owner password').fill(PASSWORD);
     await a.page.getByRole('button', { name: 'Sign in', exact: true }).click();
-    await expect(a.page.getByText('1 of 10 mastered')).toBeVisible();
+    await expect(a.page.getByText('1 of 10 checkpoints passed')).toBeVisible();
     const liveRestore = fixture.maintenance('restore', name, '--confirm');
     expect(liveRestore.status).not.toBe(0);
     expect(liveRestore.stderr).toContain('database is in use');
     a.page.once('dialog', (dialog) => dialog.accept());
     await a.page.getByRole('button', { name: 'Reset progress' }).click();
-    await expect(a.page.getByText('0 of 10 mastered')).toBeVisible();
+    await expect(a.page.getByText('0 of 10 checkpoints passed')).toBeVisible();
     await fixture.stopService();
     const restored = fixture.maintenance('restore', name, '--confirm');
     expect(restored.status, restored.stderr).toBe(0);
@@ -781,7 +787,7 @@ test('private service refuses live maintenance and restored SQLite progress surv
     await a.page.reload();
     await a.page.getByLabel('Owner password').fill(PASSWORD);
     await a.page.getByRole('button', { name: 'Sign in', exact: true }).click();
-    await expect(a.page.getByText('1 of 10 mastered')).toBeVisible();
+    await expect(a.page.getByText('1 of 10 checkpoints passed')).toBeVisible();
     await expect(
       a.page.getByRole('button', { name: /Conditions and boolean logic/ }),
     ).toBeEnabled();

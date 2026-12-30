@@ -26,8 +26,8 @@ export function StudyMenu({
     <section className="path-card study-menu" aria-labelledby="study-title">
       <h2 id="study-title">Review and optional diagnostic</h2>
       <p className="storage-message">
-        Review previously mastered skills with new examples. Missed review
-        answers come first, then new reviews, then older reviewed skills.
+        Review skills with passed checkpoints using separate examples. Missed
+        review answers come first, then new reviews, then older reviewed skills.
       </p>
       {next ? (
         <>
@@ -42,7 +42,9 @@ export function StudyMenu({
             Start recommended review
           </button>
           <details className="review-details">
-            <summary>All mastered skills ({queue.length})</summary>
+            <summary>
+              All skills with passed checkpoints ({queue.length})
+            </summary>
             <ul className="review-list">
               {queue.map((entry) => (
                 <li key={entry.lessonId}>
@@ -65,12 +67,12 @@ export function StudyMenu({
         </>
       ) : (
         <p className="review-recommendation">
-          Master your first lesson to unlock review.
+          Pass your first checkpoint to unlock review.
         </p>
       )}
       <p className="storage-message">
         The optional five-question diagnostic suggests where to practice; it
-        never unlocks lessons or changes mastery.
+        never unlocks lessons or changes passed checkpoints.
       </p>
       <button
         type="button"
@@ -145,7 +147,8 @@ export function StudyPanel({
               </p>
             )}
             <p>
-              Diagnostic answers are not saved and do not change earned mastery.
+              Diagnostic answers are not saved and do not change passed
+              checkpoints.
             </p>
           </>
         )}
@@ -173,15 +176,15 @@ export function StudyPanel({
         </button>
         <p className="eyebrow">
           {mode.kind === 'review'
-            ? 'Review a mastered skill'
+            ? 'Review a skill with a passed checkpoint'
             : `Diagnostic ${index + 1} of ${diagnosticQuestions.length}`}
         </p>
         <h1 id="study-question-title" ref={title} tabIndex={-1}>
           {lessonName(question.lessonId)}
         </h1>
         <p className="objective">
-          Try this new example without hints. The result will not change your
-          lesson mastery.
+          Try this separate example without hints. The result will not change
+          your passed checkpoints.
         </p>
         <div className="code-card">
           <div className="code-heading">

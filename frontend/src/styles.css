@@ -493,3 +493,14 @@ h2 {
   outline-offset: -4px;
   outline-color: #e8c47e;
 }
+
+.reasoning-pause p + p,
+.self-check p + p {
+  margin-top: 0.6rem;
+}
+.self-check .code-card {
+  margin-top: 0.8rem;
+}
+.practice-hint {
+  margin-top: 0.8rem;
+}

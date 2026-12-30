@@ -6,8 +6,8 @@ The automated suite verifies interaction, deterministic evaluation, storage and 
 
 1. Start the local frontend using the README on the intended development machine. Record browser/device and any usability or accessibility issues. Do not expose the server publicly.
 2. Optionally take the five-question diagnostic without external help. Note the recommended topic and any missed concepts; this is a starting point, not a way to skip the foundations.
-3. Start with the first available lesson; answer practice, read feedback, then complete the two independent questions without notes or AI. If an answer is wrong, explain why before retrying. Do not rush to finish all ten.
-4. Choose one mastered skill for review. Try the fresh question before consulting the original lesson. Check that a missed review becomes the recommended review, and that mastery is unchanged.
+3. Start with the first available lesson; answer practice, read feedback, then work out your answers before revealing the choices in the two checkpoint questions, without notes or AI. If an answer is wrong, explain why before retrying the same checks; the repeated choices alone are not evidence of mastery. Try an optional no-choice self-check before revealing its example answer. Do not rush to finish all ten.
+4. Choose one skill with a passed checkpoint for review. Try the separate question before consulting the original lesson. Check that a missed review becomes the recommended review, and that passed checkpoints are unchanged.
 5. Reload and verify previous progress and review priority. Check the display on a narrow viewport and, when available, use the separate [Mac/iPhone device pilot](DEVICE_PILOT.md) for private shared progress and physical-device usability.
 
 ## Session 2 — next day or later

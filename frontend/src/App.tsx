@@ -71,7 +71,7 @@ function LessonPanel({
           </h2>
           <p>
             {checkpoint
-              ? 'Use what you learned on a new example. No hints are shown during this check.'
+              ? 'Use what you learned on the checkpoint example. No hints are shown during this check.'
               : lesson.explanation}
           </p>
         </div>
@@ -106,6 +106,29 @@ function LessonPanel({
             );
         }}
       />
+      {!checkpoint && lesson.transfer && (
+        <section
+          className="path-card self-check"
+          aria-labelledby="transfer-title"
+        >
+          <h2 id="transfer-title">Try without choices</h2>
+          <p>
+            Optional self-check: write your answer on paper or explain it aloud.
+            No answer is stored or graded, and opening the example does not
+            award progress.
+          </p>
+          <p>{lesson.transfer.prompt}</p>
+          <div className="code-card">
+            <pre tabIndex={0} aria-label="Self-check example">
+              <code>{lesson.transfer.code}</code>
+            </pre>
+          </div>
+          <details className="review-details">
+            <summary>Compare your reasoning</summary>
+            <p>{lesson.transfer.exampleAnswer}</p>
+          </details>
+        </section>
+      )}
     </>
   );
 }
@@ -235,14 +258,15 @@ export function LearningApp({
                 </h2>
               </div>
               <p className="path-count">
-                {progress.mastered.length} of {lessons.length} mastered
+                {progress.mastered.length} of {lessons.length} checkpoints
+                passed
               </p>
             </div>
             <ol className="path-list">
               {lessons.map((lesson, index) => {
                 const unlocked = isUnlocked(progress, lesson.id);
                 const status = progress.mastered.includes(lesson.id)
-                  ? 'Mastered'
+                  ? 'Checkpoint passed'
                   : progress.practiced.includes(lesson.id)
                     ? 'Practiced'
                     : unlocked
@@ -273,8 +297,9 @@ export function LearningApp({
             </ol>
             {allMastered && (
               <p className="path-complete">
-                All {lessons.length} introductory lessons mastered. Revisit any
-                lesson to practice.
+                All {lessons.length} introductory checkpoints passed. Revisit
+                any lesson to practice. Passing a checkpoint is not proof of
+                mastery.
               </p>
             )}
             <div className="path-settings">
@@ -327,8 +352,9 @@ export function LearningApp({
               <section className="path-intro">
                 <h1>Small steps. Real understanding.</h1>
                 <p className="objective">
-                  Choose an available lesson, practice with feedback, then prove
-                  what you know on two new examples.
+                  Choose an available lesson, practice with feedback, then try
+                  to explain your reasoning before choosing answers on two
+                  examples. A passed checkpoint is not proof of mastery.
                 </p>
                 <p>
                   These curated examples are read and reviewed, never executed.{' '}

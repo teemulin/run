@@ -273,7 +273,7 @@ export const reviewQuestions: readonly SkillQuestion[] = [
     exercise: {
       id: 'recall-review',
       kind: 'review',
-      code: '// Requirement: accept only even whole quantities.\nfunction isEven(value: number): boolean {\n  return Number.isInteger(value) && value % 2 === 0;\n}',
+      code: '// Requirement: accept even integers (including negative integers and zero), but not fractions.\nfunction isEven(value: number): boolean {\n  return Number.isInteger(value) && value % 2 === 0;\n}',
       prompt: 'Which review is faithful to the requirement?',
       choices: [
         {
@@ -284,10 +284,10 @@ export const reviewQuestions: readonly SkillQuestion[] = [
         },
         {
           id: 'correct',
-          label: 'Keep it; test 2, 3 and 2.5.',
+          label: 'Keep it; test -2, 0, 2, 3 and 2.5.',
           correct: true,
           explanation:
-            'The code checks whole numbers and evenness; the test set covers valid, odd and fractional values.',
+            'The code checks integers and evenness; tests cover negative and zero values, positive even and odd integers, and fractions.',
         },
         {
           id: 'only-one',
