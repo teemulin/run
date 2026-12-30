@@ -15,6 +15,18 @@ async function answer(page: Page, label: string) {
   await page.getByRole('radio', { name: label, exact: true }).check();
   await page.getByRole('button', { name: 'Check answer' }).click();
 }
+async function revealAfterReasoning(page: Page, firstOption: string) {
+  await expect(page.getByRole('radio')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Check answer' })).toHaveCount(
+    0,
+  );
+  const reveal = page.getByRole('button', { name: 'Show answer choices' });
+  await expect(reveal).toBeVisible();
+  await reveal.click();
+  await expect(
+    page.getByRole('radio', { name: firstOption, exact: true }),
+  ).toBeFocused();
+}
 async function noOverflow(page: Page) {
   const layout = await page.evaluate(() => {
     const width = document.documentElement.clientWidth;
@@ -359,6 +371,7 @@ test('review queue prioritizes a missed skill without changing passed checkpoint
   ).toBeVisible();
   await page.getByRole('button', { name: 'Start recommended review' }).click();
   await expect(page.getByRole('heading', { name: first })).toBeFocused();
+  await revealAfterReasoning(page, '11');
   await answer(page, '20');
   await expect(page.getByRole('status')).toContainText('Not quite yet');
   await page.getByRole('button', { name: 'Return to review queue' }).click();
@@ -371,6 +384,7 @@ test('review queue prioritizes a missed skill without changing passed checkpoint
     page.getByText('Recommended: Values and expressions · Needs review'),
   ).toBeVisible();
   await page.getByRole('button', { name: 'Start recommended review' }).click();
+  await revealAfterReasoning(page, '11');
   await answer(page, '22');
   await page.getByRole('button', { name: 'Return to review queue' }).click();
   await expect(
@@ -411,14 +425,19 @@ test('optional diagnostic recommends practice without unlocking or changing stor
   const prior = await page.evaluate(() => localStorage.getItem('run:progress'));
   await page.getByRole('button', { name: 'Start diagnostic' }).click();
   await expect(page.getByText('Diagnostic 1 of 5')).toBeVisible();
+  await revealAfterReasoning(page, '10');
   await answer(page, '10');
   await page.getByRole('button', { name: 'Next question' }).click();
+  await revealAfterReasoning(page, '3');
   await answer(page, '-3');
   await page.getByRole('button', { name: 'Next question' }).click();
+  await revealAfterReasoning(page, 'let enabled: boolean = false;');
   await answer(page, 'let enabled: boolean = false;');
   await page.getByRole('button', { name: 'Next question' }).click();
+  await revealAfterReasoning(page, 'Use value.length for both types.');
   await answer(page, 'Keep it; the typeof guard narrows the union.');
   await page.getByRole('button', { name: 'Next question' }).click();
+  await revealAfterReasoning(page, '5 only');
   await answer(page, '-1, 0, 10 and 11');
   await page.getByRole('button', { name: 'See diagnostic result' }).click();
   await expect(
